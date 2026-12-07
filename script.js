@@ -332,6 +332,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         showErrorModal('Code Sent', `We sent a code to ${email}. Enter it below to log in.`);
     });
 
+    function closeErrorModal() {
+        if (errorModal) errorModal.style.display = 'none';
+    }
+
     document.getElementById('openBtn')?.addEventListener('click', openModal);
     document.getElementById('closeBtn')?.addEventListener('click', closeModal);
     document.getElementById('cancelBtn')?.addEventListener('click', closeModal);
