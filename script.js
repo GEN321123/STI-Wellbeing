@@ -268,12 +268,69 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (modal) modal.style.display = 'none';
         if (navbar) navbar.classList.remove('hide-nav');
     }
-    function showErrorModal() {
+    function showErrorModal(title = 'Login Failed', text = 'Invalid Student Email or Password. Please try again.') {
+        const t = document.getElementById('errorTitle');
+        const p = document.getElementById('errorText');
+        if (t) t.textContent = title;
+        if (p) p.textContent = text;
         if (errorModal) errorModal.style.display = 'block';
     }
-    function closeErrorModal() {
-        if (errorModal) errorModal.style.display = 'none';
+
+    // Modes: 'login' | 'signup' | 'verify' (enter the emailed code)
+    let authMode = 'login';
+    let verifyType = 'signup'; // 'signup' (new account) or 'email' (login code)
+    const emailInput = document.getElementById('studEmail');
+    const passwordWrap = document.getElementById('passwordWrap');
+    const confirmWrap = document.getElementById('confirmWrap');
+    const confirmInput = document.getElementById('confirmPassword');
+    const codeWrap = document.getElementById('codeWrap');
+    const codeInput = document.getElementById('otpCode');
+    const submitBtn = document.getElementById('authSubmitBtn');
+    const toggleLink = document.getElementById('toggleAuthMode');
+    const toggleText = document.getElementById('toggleText');
+    const emailCodeLink = document.getElementById('emailCodeLink');
+
+    function setAuthMode(mode) {
+        authMode = mode;
+        const verifying = mode === 'verify';
+        const signingUp = mode === 'signup';
+
+        if (passwordWrap) passwordWrap.style.display = verifying ? 'none' : 'block';
+        if (confirmWrap) confirmWrap.style.display = signingUp ? 'block' : 'none';
+        if (codeWrap) codeWrap.style.display = verifying ? 'block' : 'none';
+        if (passwordInput) passwordInput.required = !verifying;
+        if (confirmInput) confirmInput.required = signingUp;
+        if (codeInput) codeInput.required = verifying;
+        if (emailInput) emailInput.readOnly = verifying;
+        if (emailCodeLink) emailCodeLink.style.display = mode === 'login' ? 'inline' : 'none';
+
+        if (submitBtn) submitBtn.textContent = verifying ? 'Verify Code' : signingUp ? 'Create Account' : 'Login';
+        if (toggleText) toggleText.textContent = verifying ? '' : signingUp ? 'Already have an account?' : 'New student?';
+        if (toggleLink) toggleLink.textContent = verifying ? 'Back to login' : signingUp ? 'Log in' : 'Sign up';
     }
+
+    toggleLink?.addEventListener('click', (e) => {
+        e.preventDefault();
+        setAuthMode(authMode === 'login' ? 'signup' : 'login');
+    });
+
+    emailCodeLink?.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const email = emailInput?.value.trim();
+        if (!email) {
+            showErrorModal('Email Needed', 'Please type your school email first, then click "Email me a login code".');
+            return;
+        }
+        const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+        if (error) {
+            console.error('[Supabase] send login code:', error.message);
+            showErrorModal('Could Not Send Code', error.message);
+            return;
+        }
+        verifyType = 'email';
+        setAuthMode('verify');
+        showErrorModal('Code Sent', `We sent a code to ${email}. Enter it below to log in.`);
+    });
 
     document.getElementById('openBtn')?.addEventListener('click', openModal);
     document.getElementById('closeBtn')?.addEventListener('click', closeModal);
@@ -289,8 +346,52 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (loginForm) {
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const email = document.getElementById('studEmail')?.value.trim();
+            const email = emailInput?.value.trim();
             const pass = passwordInput?.value;
+
+            if (authMode === 'verify') {
+                const token = codeInput?.value.trim();
+                const { error } = await sb.auth.verifyOtp({ email, token, type: verifyType });
+                if (error) {
+                    console.error('[Supabase] verify code:', error.message);
+                    showErrorModal('Invalid Code', 'That code is wrong or has expired. Please check it and try again.');
+                    if (codeInput) codeInput.value = '';
+                    return;
+                }
+                clearCache();
+                window.location.href = 'user_dashboard.html';
+                return;
+            }
+
+            if (authMode === 'signup') {
+                if (!pass || pass.length < 6) {
+                    showErrorModal('Sign Up Failed', 'Password must be at least 6 characters.');
+                    return;
+                }
+                if (pass !== confirmInput?.value) {
+                    showErrorModal('Sign Up Failed', 'Passwords do not match. Please try again.');
+                    return;
+                }
+                const { data, error } = await sb.auth.signUp({ email, password: pass });
+                if (error) {
+                    console.error('[Supabase] sign up:', error.message);
+                    showErrorModal('Sign Up Failed', error.message);
+                    return;
+                }
+                if (data.session) {
+                    // Email confirmation is turned off in Supabase: logged in right away.
+                    clearCache();
+                    window.location.href = 'user_dashboard.html';
+                } else {
+                    verifyType = 'signup';
+                    setAuthMode('verify');
+                    if (passwordInput) passwordInput.value = '';
+                    if (confirmInput) confirmInput.value = '';
+                    showErrorModal('Check Your Email', `We sent a verification code to ${email}. Enter it below to finish creating your account.`);
+                }
+                return;
+            }
+
             const { error } = await sb.auth.signInWithPassword({ email, password: pass });
             if (error) {
                 console.error('[Supabase] login:', error.message);

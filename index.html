@@ -147,15 +147,27 @@
           <label for="studEmail"><b>School Email</b></label>
           <input type="email" placeholder="Enter Microsoft Entra ID" id="studEmail" name="studEmail" required>
 
-          <label for="password"><b>Password</b></label>
+          <div id="passwordWrap">
+            <label for="password"><b>Password</b></label>
             <div class="password-wrapper">
               <input type="password" placeholder="Enter Password" id="password" name="psw" required>
               <span class="eye-icon" id="eye-icon">
                 <i class="fa-solid fa-eye"></i>
               </span>
             </div>
+          </div>
             
-          <button type="submit">Login</button>
+          <div id="codeWrap" style="display:none;">
+            <label for="otpCode"><b>Verification Code</b></label>
+            <input type="text" placeholder="Enter the code from your email" id="otpCode" name="otpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
+          </div>
+
+          <div id="confirmWrap" style="display:none;">
+            <label for="confirmPassword"><b>Confirm Password</b></label>
+            <input type="password" placeholder="Re-enter Password" id="confirmPassword" name="confirmPsw">
+          </div>
+
+          <button type="submit" id="authSubmitBtn">Login</button>
           <label>
             <input type="checkbox" checked="checked" name="remember"> Remember me
           </label>
@@ -163,7 +175,7 @@
 
         <div class="container" style="background-color:#f1f1f1">
           <button type="button" class="cancelbtn" id="cancelBtn">Cancel</button>
-          <span class="psw">Forgot <a href="#">password?</a></span>
+          <span class="psw"><span id="toggleText">New student?</span> <a href="#" id="toggleAuthMode">Sign up</a><br><a href="#" id="emailCodeLink">Email me a login code</a></span>
         </div>
       </form>
     </div>
@@ -175,8 +187,8 @@
         </div>
         <div class="container error-body">
           <div class="error-icon">⚠️</div>
-          <h2>Login Failed</h2>
-          <p>Invalid Student Email or Password. Please try again.</p>
+          <h2 id="errorTitle">Login Failed</h2>
+          <p id="errorText">Invalid Student Email or Password. Please try again.</p>
           <button type="button" id="errorOkBtn" class="error-btn">OK</button>
         </div>
       </div>
