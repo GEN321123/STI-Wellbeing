@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tune in to your Wellness</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="MyWellBeing.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="websiteLogo">
+                <span class="logoImage">
+                    <img src="images/sti cares.png" alt="STI Cares" width="175">
+                </span>
+            </div>
+
+            <div class="logo">
+                <h3>Student Wellness Portal</h3>
+            </div>
+
+            <nav class="sidebar-nav">
+                <ul>
+                    <li>
+                        <a href="user_dashboard.html">
+                            <i class="fa-solid fa-house nav-icon"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="#">
+                            <i class="fa-solid fa-calendar-check nav-icon"></i>
+                            <span>My Appointments</span>
+                        </a>
+                    </li>
+                    
+                    <li>
+                        <a href="#">
+                            <i class="fa-solid fa-book-bookmark nav-icon"></i>
+                            <span>My Journal</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="MyWellBeing.html">
+                            <i class="fa-solid fa-chart-simple nav-icon"></i>
+                            <span>My Well-being</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="#">
+                            <i class="fa-solid fa-folder-open nav-icon"></i>
+                            <span>Resource Library</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <ul>
+                    <li class="crisis-support">
+                        <a href="#">
+                            <i class="fa-solid fa-phone-volume nav-icon"></i>
+                            <span>Contact More Support</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="#">
+                            <i class="fa-solid fa-gear nav-icon"></i>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="index.html">
+                            <i class="fa-solid fa-arrow-right-from-bracket nav-icon"></i>
+                            <span>Logout</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="navbar">
+                <button class="icon-btn">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+
+                <div class="navbar-right">
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-envelope"></i>
+                    </button>
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-bell"></i>
+                    </button>
+
+                    <span class="divider"></span>
+                    <div class="user-profile">
+                        <img src="images/nayeonnie.png" alt="Nayeon Lim" class="avatar">
+                        <div class="user-info">
+                            <span class="username">Nayeon Lim</span>
+                            <span class="user-role">Student</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="content">
+                <div class="welcome-banner">
+                    <div class="welcome-inner">
+                        <div class="hero-text">
+                            <div class="highlight">
+                                <span>Start the day with tuning into yourself</span>
+                            </div>
+
+                            <h1 class="welcome-text">
+                                Here's a detailed look into your emotions <span class="wave">🥰</span>
+                            </h1>
+
+                            <p class="description">
+                                Logging your mood daily helps counselors understand your emotional patterns and provides you with personalized support strategies.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="moodTrendLine">
+                    <div class="title">
+                        <div>
+                            <h3>Mood Score Trajectory</h3>
+                            <p>Daily mood levels trends recorder over time</p>
+                        </div>
+                        <span>Scale: 1 (Very Low) to 5 (Excellent)</span>
+                    </div>
+
+                    <div class="chart">
+                        <canvas id="moodTrendChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="secondaryRow">
+                    <div class="donutChart">
+                        <h3>Emotion Frequency</h3>
+                        <p>Distribution of overall reported emotional stress</p>
+
+                        <div class="eChart">
+                            <canvas id="emotionChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="heatmap">
+                        <div class="header">
+                            <div>
+                                <h3>Day Calendar Heatmap</h3>
+                                <p>Visual Overview of daily emotional intensity</p>
+                            </div>
+
+                            <div class="legend">
+                                <span>Low</span>
+                                <span class="rose"></span>
+                                <span class="amber"></span>
+                                <span class="blue"></span>
+                                <span class="teal"></span>
+                                <span class="emerald"></span>
+                                <span>High</span>
+                            </div>
+                        </div>
+
+                        <div class="calendar" id="calendarHeatmap"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div> 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="script.js"></script>              
+</body>
+</html>

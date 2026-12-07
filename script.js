@@ -1,0 +1,778 @@
+// ============================================================
+//  Supabase data layer
+//  localStorage is kept only as a per-session cache so the existing
+//  UI code keeps working; Supabase is the source of truth.
+// ============================================================
+const sb = window.sbClient;
+const CACHE_KEYS = ['sti_mood_history', 'user_daily_mood', 'sti_appointments', 'sti_todo_tasks'];
+const IS_PROTECTED_PAGE = /user_dashboard|MyWellBeing/i.test(window.location.pathname);
+
+if (IS_PROTECTED_PAGE) document.documentElement.style.visibility = 'hidden';
+
+function clearCache() {
+    CACHE_KEYS.forEach(k => localStorage.removeItem(k));
+    localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem('currentUser');
+}
+
+function reportError(context, error) {
+    console.error(`[Supabase] ${context}:`, error);
+    alert(`Sorry, something went wrong (${context}). Please check your connection and try again.`);
+}
+
+function formatApptDate(isoDate) {
+    if (!isoDate) return 'Upcoming Date';
+    const d = new Date(isoDate + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+async function hydrateFromSupabase() {
+    const since = new Date();
+    since.setDate(since.getDate() - 60);
+    const sinceIso = `${since.getFullYear()}-${String(since.getMonth() + 1).padStart(2, '0')}-${String(since.getDate()).padStart(2, '0')}`;
+
+    const [moodRes, apptRes, taskRes] = await Promise.all([
+        sb.from('mood_history').select('score, mood_date').gte('mood_date', sinceIso).order('mood_date', { ascending: true }),
+        sb.from('appointments').select('*').order('id', { ascending: false }),
+        sb.from('tasks').select('*').order('id', { ascending: true })
+    ]);
+
+    if (moodRes.error) console.error('[Supabase] mood_history:', moodRes.error);
+    if (apptRes.error) console.error('[Supabase] appointments:', apptRes.error);
+    if (taskRes.error) console.error('[Supabase] tasks:', taskRes.error);
+
+    // Mood history -> { "M/D": entry }
+    const history = {};
+    let todayEntry = null;
+    const todayIso = getLocalTodayKey();
+    (moodRes.data || []).forEach(row => {
+        const info = moodLevels.find(m => m.score === row.score);
+        if (!info) return;
+        const [, mm, dd] = row.mood_date.split('-').map(Number);
+        const entry = {
+            score: info.score,
+            stressPercent: info.score * 20,
+            stressLabel: analyticsMap[info.score].text,
+            mood: info.key,
+            msg: info.msg,
+            emoji: info.emoji
+        };
+        history[`${mm}/${dd}`] = entry;
+        if (row.mood_date === todayIso) todayEntry = { date: todayIso, ...entry };
+    });
+    localStorage.setItem('sti_mood_history', JSON.stringify(history));
+    if (todayEntry) localStorage.setItem('user_daily_mood', JSON.stringify(todayEntry));
+    else localStorage.removeItem('user_daily_mood');
+
+    // Appointments
+    const appts = (apptRes.data || []).map(a => ({
+        id: a.id,
+        counselor: a.counselor,
+        topic: a.topic,
+        dateDisplay: formatApptDate(a.date),
+        time: a.time,
+        status: a.confirmed ? 'Confirmed' : 'Pending Review'
+    }));
+    localStorage.setItem('sti_appointments', JSON.stringify(appts));
+
+    // Tasks
+    const tasks = (taskRes.data || []).map(t => ({
+        id: t.id,
+        text: t.text || '',
+        completed: !!t.done
+    }));
+    localStorage.setItem('sti_todo_tasks', JSON.stringify(tasks));
+}
+
+const moodLevels = [
+    { key: 'Great',    emoji: '😁', score: 5, msg: 'Wonderful! Keep that positive energy glowing today.' },
+    { key: 'Good',     emoji: '😊', score: 4, msg: 'Great to hear! Stay focused and stay calm.' },
+    { key: 'Okay',     emoji: '😐', score: 3, msg: 'Taking it one step at a time is completely okay.' },
+    { key: 'Stressed', emoji: '😞', score: 2, msg: 'Remember to take deep breaths. We are here if you need to talk.' },
+    { key: 'Tired',    emoji: '🫩', score: 1, msg: 'Be gentle with yourself. Rest is part of progress.' }
+];
+
+const analyticsMap = {
+    5: { text: 'Optimal (Great)',     percent: '100%', color: '#22c55e', note: 'Keep believing in yourself, stay motivated, and let your hard work shine.' },
+    4: { text: 'Optimal (Good)',      percent: '80%',  color: '#3b82f6', note: 'Stay consistent, celebrate your small wins, and keep showing up for yourself each day.' },
+    3: { text: 'Moderate (Okay)',     percent: '60%',  color: '#eab308', note: 'Stay focused, take mindful breaks, and give yourself time to recharge.' },
+    2: { text: 'Elevated (Stressed)', percent: '40%',  color: '#f97316', note: 'Breathe deeply and be kind to yourself.' },
+    1: { text: 'High Risk (Tired)',   percent: '20%',  color: '#ef4444', note: 'Take your time and give yourself the grace you deserve today.' }
+};
+
+function safeGetJSON(key, fallback) {
+    try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+        localStorage.removeItem(key);
+        return fallback;
+    }
+}
+
+function getLocalTodayKey() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+function updateDashboardBar(score) {
+    const config = analyticsMap[Number(score)];
+    if (!config) return;
+
+    const stressText = document.querySelector('.stress-score span:last-child');
+    const stressBar = document.querySelector('.stress-line div');
+    const progressNote = document.querySelector('.card-note p');
+
+    if (stressText) stressText.textContent = config.text;
+    if (stressBar) {
+        stressBar.style.width = config.percent;
+        stressBar.style.backgroundColor = config.color;
+        stressBar.style.transition = 'width 0.4s ease, background-color 0.4s ease';
+    }
+    if (progressNote) progressNote.textContent = config.note;
+}
+
+window.selectMood = function(moodLabel, messageText, buttonElement, opts = {}) {
+    const container = document.getElementById('mood-buttons') || document.querySelector('.emotions');
+    const messageSpan = document.getElementById('mood-message');
+    const feedbackDiv = document.getElementById('mood-feedback');
+
+    const buttons = container ? Array.from(container.querySelectorAll('.emotion-item, button')) : [];
+
+    let info = moodLevels.find(m =>
+        String(moodLabel).toLowerCase().includes(m.key.toLowerCase()) ||
+        String(moodLabel).includes(m.emoji)
+    );
+
+    if (!info && buttonElement) {
+        const btnIndex = buttons.indexOf(buttonElement);
+        info = moodLevels.find(m => buttonElement.textContent.includes(m.emoji)) || moodLevels[btnIndex];
+    }
+    if (!info) info = moodLevels[2];
+
+    let targetBtn = buttonElement;
+    if (!targetBtn && buttons.length > 0) {
+        targetBtn = buttons.find(btn =>
+            btn.getAttribute('onclick')?.includes(info.key) ||
+            btn.textContent.includes(info.emoji)
+        ) || buttons[moodLevels.indexOf(info)];
+    }
+
+    if (buttons.length > 0 && targetBtn) {
+        buttons.forEach(btn => btn.classList.remove('active'));
+        targetBtn.classList.add('active');
+    }
+
+    const finalMsg = messageText || info.msg;
+    const stressPercent = info.score * 20;
+
+    if (feedbackDiv) {
+        feedbackDiv.style.setProperty('display', 'flex', 'important');
+        feedbackDiv.style.alignItems = 'center';
+        feedbackDiv.style.gap = '0.5rem';
+    }
+    if (messageSpan) {
+        messageSpan.textContent = finalMsg;
+    }
+
+    updateDashboardBar(info.score);
+
+    const now = new Date();
+    const dateKey = `${now.getMonth() + 1}/${now.getDate()}`;
+    const isoToday = getLocalTodayKey();
+
+    const history = safeGetJSON('sti_mood_history', {});
+    history[dateKey] = {
+        score: info.score,
+        stressPercent: stressPercent,
+        stressLabel: analyticsMap[info.score].text,
+        mood: info.key,
+        msg: finalMsg,
+        emoji: info.emoji
+    };
+    localStorage.setItem('sti_mood_history', JSON.stringify(history));
+
+    localStorage.setItem('user_daily_mood', JSON.stringify({
+        date: isoToday,
+        mood: info.key,
+        score: info.score,
+        stressPercent: stressPercent,
+        msg: finalMsg,
+        emoji: info.emoji
+    }));
+
+    if (!opts.skipSave) {
+        sb.from('mood_history')
+            .upsert({ score: info.score, mood_date: isoToday }, { onConflict: 'user_id,mood_date' })
+            .then(({ error }) => { if (error) console.error('[Supabase] save mood:', error); });
+    }
+};
+
+document.addEventListener('DOMContentLoaded', async () => {
+    if (IS_PROTECTED_PAGE) {
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session) {
+            clearCache();
+            window.location.replace('index.html');
+            return;
+        }
+        await hydrateFromSupabase();
+        document.documentElement.style.visibility = 'visible';
+    }
+
+    document.querySelector('.sidebar-footer a[href="index.html"]')?.addEventListener('click', async (e) => {
+        e.preventDefault();
+        await sb.auth.signOut();
+        clearCache();
+        window.location.href = 'index.html';
+    });
+
+    function updateDashboardReminders() {
+        const appointments = safeGetJSON('sti_appointments', []);
+        const tasks = safeGetJSON('sti_todo_tasks', []);
+        const remainingTasks = tasks.filter(t => !t.completed && t.text.trim() !== '');
+
+        const apptSpan = document.getElementById('appointment-reminder');
+        const todoSpan = document.getElementById('todo-reminder');
+
+        if (apptSpan || todoSpan) {
+            if (apptSpan) {
+                apptSpan.textContent = `${appointments.length} counseling session${appointments.length === 1 ? '' : 's'} scheduled`;
+            }
+            if (todoSpan) {
+                todoSpan.textContent = `${remainingTasks.length} task${remainingTasks.length === 1 ? '' : 's'}`;
+            }
+        } else {
+            const reminderEl = document.querySelector('.reminder');
+            if (reminderEl) {
+                reminderEl.textContent = `${appointments.length} counseling session${appointments.length === 1 ? '' : 's'} scheduled and ${remainingTasks.length} task${remainingTasks.length === 1 ? '' : 's'} in your to-do list`;
+            }
+        }
+    }
+
+    const modal = document.getElementById('id01');
+    const errorModal = document.getElementById('errorModal');
+    const loginForm = document.getElementById('loginForm');
+    const passwordInput = document.getElementById('password');
+    const eyeIcon = document.getElementById('eye-icon');
+    const navbar = document.querySelector('.navbar');
+
+    function openModal() {
+        if (modal) modal.style.display = 'block';
+        if (navbar) navbar.classList.add('hide-nav');
+    }
+    function closeModal() {
+        if (modal) modal.style.display = 'none';
+        if (navbar) navbar.classList.remove('hide-nav');
+    }
+    function showErrorModal() {
+        if (errorModal) errorModal.style.display = 'block';
+    }
+    function closeErrorModal() {
+        if (errorModal) errorModal.style.display = 'none';
+    }
+
+    document.getElementById('openBtn')?.addEventListener('click', openModal);
+    document.getElementById('closeBtn')?.addEventListener('click', closeModal);
+    document.getElementById('cancelBtn')?.addEventListener('click', closeModal);
+    document.getElementById('closeErrorBtn')?.addEventListener('click', closeErrorModal);
+    document.getElementById('errorOkBtn')?.addEventListener('click', closeErrorModal);
+
+    window.addEventListener('click', (event) => {
+        if (event.target === modal) closeModal();
+        if (event.target === errorModal) closeErrorModal();
+    });
+
+    if (loginForm) {
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('studEmail')?.value.trim();
+            const pass = passwordInput?.value;
+            const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+            if (error) {
+                console.error('[Supabase] login:', error.message);
+                showErrorModal();
+                if (passwordInput) passwordInput.value = '';
+            } else {
+                clearCache();
+                window.location.href = 'user_dashboard.html';
+            }
+        });
+    }
+
+    if (eyeIcon && passwordInput) {
+        eyeIcon.addEventListener('click', () => {
+            const isHidden = passwordInput.type === 'password';
+            passwordInput.type = isHidden ? 'text' : 'password';
+
+            const iconEl = eyeIcon.querySelector('i') || eyeIcon;
+            iconEl.classList.toggle('fa-eye', !isHidden);
+            iconEl.classList.toggle('fa-eye-slash', isHidden);
+        });
+    }
+
+    const bookingModal = document.getElementById('booking-modal');
+    const confirmModal = document.getElementById('confirm-Modal');
+    const bookingForm = document.getElementById('booking-form');
+
+    const closeBookingModal = () => bookingModal?.classList.remove('active');
+    window.closeConfirmModal = () => confirmModal?.classList.remove('active');
+
+    document.querySelector('.booking')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        bookingModal?.classList.add('active');
+    });
+    document.getElementById('close-modal-btn')?.addEventListener('click', closeBookingModal);
+    document.getElementById('cancel-modal-btn')?.addEventListener('click', closeBookingModal);
+    document.getElementById('close-confirm-btn')?.addEventListener('click', window.closeConfirmModal);
+
+    function renderUpcomingSessions() {
+        const appointments = safeGetJSON('sti_appointments', []);
+        updateDashboardReminders();
+
+        if (appointments.length === 0) return;
+
+        const latest = appointments[0];
+        const counselorEl = document.querySelector('.profile .counselor');
+        const topicEl = document.querySelector('.profile .topic');
+        const timeEl = document.querySelector('.profile .time-sched');
+        const statusBadge = document.getElementById('session-status');
+
+        if (counselorEl) counselorEl.textContent = latest.counselor;
+        if (topicEl) topicEl.textContent = latest.topic;
+        if (timeEl) timeEl.textContent = `${latest.dateDisplay} • ${latest.time}`;
+
+        if (statusBadge) {
+            const isConfirmed = latest.status === 'Confirmed';
+            statusBadge.style.display = 'inline-flex';
+            statusBadge.className = `status-badge ${isConfirmed ? 'confirmed' : 'pending'}`;
+            statusBadge.innerHTML = isConfirmed
+                ? `<i class="fa-solid fa-circle-check"></i> Confirmed`
+                : `<i class="fa-solid fa-clock"></i> Pending Review`;
+        }
+    }
+
+    window.confirmLatestAppointment = function () {
+        const appointments = safeGetJSON('sti_appointments', []);
+        if (appointments.length > 0) {
+            appointments[0].status = 'Confirmed';
+            localStorage.setItem('sti_appointments', JSON.stringify(appointments));
+            renderUpcomingSessions();
+            sb.from('appointments').update({ confirmed: true }).eq('id', appointments[0].id)
+                .then(({ error }) => { if (error) console.error('[Supabase] confirm appointment:', error); });
+        }
+    };
+
+    if (bookingForm) {
+        bookingForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const counselor = document.getElementById('counselor-select')?.value || 'Guidance Counselor';
+            const topic = document.querySelector('input[name="session-topic"]:checked')?.value || 'General Counseling';
+            const rawDate = document.getElementById('preferred-date')?.value || '';
+            const time = document.getElementById('preferred-time')?.value || '01:30 PM';
+
+            let formattedDateDisplay = 'Upcoming Date';
+            let formattedModalDate = rawDate;
+            if (rawDate && !isNaN(Date.parse(rawDate))) {
+                const d = new Date(rawDate + 'T00:00:00');
+                formattedDateDisplay = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+                formattedModalDate = `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}-${d.getFullYear()}`;
+            }
+
+            const { data: saved, error: saveError } = await sb.from('appointments')
+                .insert({ counselor, topic, date: rawDate || null, time })
+                .select()
+                .single();
+            if (saveError) {
+                reportError('saving your appointment', saveError);
+                return;
+            }
+
+            const appointments = safeGetJSON('sti_appointments', []);
+            appointments.unshift({
+                id: saved.id,
+                counselor,
+                topic,
+                dateDisplay: formattedDateDisplay,
+                time,
+                status: 'Pending Review'
+            });
+            localStorage.setItem('sti_appointments', JSON.stringify(appointments));
+
+            renderUpcomingSessions();
+
+            const modalDesc = document.getElementById('modal-desc');
+            if (modalDesc) {
+                modalDesc.textContent = `Your session request with ${counselor} on ${formattedModalDate} at ${time} has been submitted and is pending counselor review.`;
+            }
+
+            closeBookingModal();
+            confirmModal?.classList.add('active');
+            bookingForm.reset();
+        });
+    }
+
+    renderUpcomingSessions();
+
+    const moodContainer = document.getElementById('mood-buttons') || document.querySelector('.emotions');
+    if (moodContainer) {
+        const buttons = Array.from(moodContainer.querySelectorAll('.emotion-item, button'));
+
+        buttons.forEach((btn, idx) => {
+            btn.style.cursor = 'pointer';
+            btn.style.position = 'relative';
+            btn.style.zIndex = '5';
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const level = moodLevels[idx] || moodLevels[2];
+                window.selectMood(level.key, level.msg, btn);
+            });
+        });
+
+        const saved = safeGetJSON('user_daily_mood', {});
+        const todayIso = getLocalTodayKey();
+        const now = new Date();
+        const monthDayKey = `${now.getMonth() + 1}/${now.getDate()}`;
+        const history = safeGetJSON('sti_mood_history', {});
+
+        const activeEntry = (saved.date === todayIso && saved.mood) ? saved : history[monthDayKey];
+
+        if (activeEntry && activeEntry.mood) {
+            const matchedIdx = moodLevels.findIndex(m => m.key === activeEntry.mood);
+            const matchedBtn = buttons[matchedIdx] || buttons.find(b => b.textContent.includes(activeEntry.emoji || ''));
+            if (matchedBtn) {
+                window.selectMood(activeEntry.mood, activeEntry.msg, matchedBtn, { skipSave: true });
+            }
+        }
+    }
+
+    const heatmap = document.getElementById('calendarHeatmap');
+    const trendCanvas = document.getElementById('moodTrendChart');
+    const emotionCanvas = document.getElementById('emotionChart');
+
+    if (heatmap || trendCanvas || emotionCanvas) {
+        const history = safeGetJSON('sti_mood_history', {});
+        const rollingDays = [];
+        const today = new Date();
+
+        for (let i = 29; i >= 0; i--) {
+            const d = new Date(today);
+            d.setDate(today.getDate() - i);
+            const key = `${d.getMonth() + 1}/${d.getDate()}`;
+
+            let entry = history[key] || null;
+            if (entry && (!entry.score || isNaN(Number(entry.score)))) {
+                const fb = moodLevels.find(m => m.emoji === entry.emoji || m.key === entry.mood);
+                if (fb) {
+                    entry.score = fb.score;
+                    entry.mood = fb.key;
+                }
+            }
+
+            rollingDays.push({ dateKey: key, isToday: i === 0, entry });
+        }
+
+        const scoreStyles = {
+            5: { bg: '#d1fae5', border: '#10b981' },
+            4: { bg: '#ccfbf1', border: '#14b8a6' },
+            3: { bg: '#dbeafe', border: '#3b82f6' },
+            2: { bg: '#fef3c7', border: '#f59e0b' },
+            1: { bg: '#ffe4e6', border: '#f43f5e' }
+        };
+
+        if (heatmap) {
+            heatmap.innerHTML = '';
+            rollingDays.forEach(day => {
+                const div = document.createElement('div');
+                div.className = 'day';
+
+                const dateSpan = document.createElement('span');
+                dateSpan.className = 'text';
+                dateSpan.textContent = day.dateKey;
+
+                const iconSpan = document.createElement('span');
+
+                if (day.entry) {
+                    const numScore = Number(day.entry.score);
+                    const style = scoreStyles[numScore];
+                    iconSpan.textContent = day.entry.emoji;
+                    if (style) {
+                        div.style.setProperty('background-color', style.bg, 'important');
+                        div.style.setProperty('border', `2px solid ${style.border}`, 'important');
+                    }
+                    div.title = `${day.dateKey}: ${day.entry.mood} (${numScore}/5) - Stress Balance: ${day.entry.stressPercent ?? numScore * 20}%`;
+                } else {
+                    iconSpan.textContent = '•';
+                    iconSpan.style.color = '#cbd5e1';
+                    if (day.isToday) {
+                        div.style.setProperty('border', '2px solid #1d61e7', 'important');
+                    }
+                }
+
+                div.append(dateSpan, iconSpan);
+                heatmap.appendChild(div);
+            });
+        }
+
+        if (trendCanvas && typeof Chart !== 'undefined') {
+            const logged = rollingDays.filter(d => d.entry && !isNaN(Number(d.entry.score)));
+
+            new Chart(trendCanvas, {
+                type: 'line',
+                data: {
+                    labels: logged.map(d => d.dateKey),
+                    datasets: [
+                        {
+                            label: 'Mood Score (1-5)',
+                            data: logged.map(d => Number(d.entry.score)),
+                            borderColor: '#1d61e7',
+                            backgroundColor: 'rgba(29, 97, 231, 0.12)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.35,
+                            yAxisID: 'y',
+                            pointBackgroundColor: '#1d61e7',
+                            pointRadius: 6
+                        },
+                        {
+                            label: 'Stress Balance Score (%)',
+                            data: logged.map(d => d.entry.stressPercent ?? Number(d.entry.score) * 20),
+                            borderColor: '#0284c7',
+                            backgroundColor: 'rgba(2, 132, 199, 0.08)',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            tension: 0.35,
+                            yAxisID: 'y1',
+                            pointBackgroundColor: '#0284c7',
+                            pointRadius: 5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { left: 10, right: 20, top: 15, bottom: 5 } },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            min: 1,
+                            max: 5,
+                            ticks: { stepSize: 1 }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            min: 20,
+                            max: 100,
+                            grid: { drawOnChartArea: false },
+                            ticks: { stepSize: 20, callback: (val) => `${val}%` }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => {
+                                    const dayInfo = logged[context.dataIndex];
+                                    if (context.datasetIndex === 1 && dayInfo?.entry) {
+                                        const label = dayInfo.entry.stressLabel || analyticsMap[dayInfo.entry.score]?.text || '';
+                                        return ` Stress Balance: ${context.raw}% (${label})`;
+                                    }
+                                    return ` Mood Score: ${context.raw}/5 ${dayInfo?.entry?.emoji || ''}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        if (emotionCanvas && typeof Chart !== 'undefined') {
+            const counts = { Great: 0, Good: 0, Okay: 0, Stressed: 0, Tired: 0 };
+            rollingDays.forEach(d => {
+                if (d.entry && counts[d.entry.mood] !== undefined) counts[d.entry.mood]++;
+            });
+
+            new Chart(emotionCanvas, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Great (5)', 'Good (4)', 'Okay (3)', 'Stressed (2)', 'Tired (1)'],
+                    datasets: [{
+                        data: [counts.Great, counts.Good, counts.Okay, counts.Stressed, counts.Tired],
+                        backgroundColor: ['#10b981', '#14b8a6', '#3b82f6', '#f59e0b', '#f43f5e'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+    }
+
+    const addTaskBtn = document.getElementById('add-task-btn');
+    const todoList = document.getElementById('todo-list');
+    const STORAGE_KEY = 'sti_todo_tasks';
+    const taskSaveTimers = {};
+
+    function getTasks() {
+        return safeGetJSON(STORAGE_KEY, []);
+    }
+
+    function saveTasks(tasks) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        updateDashboardReminders();
+    }
+
+    function createTaskElement(task, autoFocus = false) {
+        if (!todoList) return;
+
+        const li = document.createElement('li');
+        li.className = `todo-item ${task.completed ? 'completed' : ''}`;
+        li.dataset.id = task.id;
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'todo-checkbox';
+        checkbox.checked = task.completed;
+
+        const textInput = document.createElement('input');
+        textInput.type = 'text';
+        textInput.className = 'todo-text';
+        textInput.value = task.text;
+        textInput.placeholder = 'Write your task here...';
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+        deleteBtn.title = 'Delete task';
+
+        checkbox.addEventListener('change', () => {
+            li.classList.toggle('completed', checkbox.checked);
+            const tasks = getTasks().map(t =>
+                t.id === task.id ? { ...t, completed: checkbox.checked } : t
+            );
+            saveTasks(tasks);
+            sb.from('tasks').update({ done: checkbox.checked }).eq('id', task.id)
+                .then(({ error }) => { if (error) console.error('[Supabase] update task:', error); });
+        });
+
+        textInput.addEventListener('input', () => {
+            const tasks = getTasks().map(t =>
+                t.id === task.id ? { ...t, text: textInput.value } : t
+            );
+            saveTasks(tasks);
+            clearTimeout(taskSaveTimers[task.id]);
+            taskSaveTimers[task.id] = setTimeout(() => {
+                sb.from('tasks').update({ text: textInput.value }).eq('id', task.id)
+                    .then(({ error }) => { if (error) console.error('[Supabase] save task text:', error); });
+            }, 500);
+        });
+
+        textInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addTaskBtn?.click();
+            }
+        });
+
+        deleteBtn.addEventListener('click', () => {
+            li.remove();
+            const tasks = getTasks().filter(t => t.id !== task.id);
+            saveTasks(tasks);
+            clearTimeout(taskSaveTimers[task.id]);
+            sb.from('tasks').delete().eq('id', task.id)
+                .then(({ error }) => { if (error) console.error('[Supabase] delete task:', error); });
+        });
+
+        li.append(checkbox, textInput, deleteBtn);
+        todoList.appendChild(li);
+
+        if (autoFocus) textInput.focus();
+    }
+
+    if (todoList) {
+        getTasks().forEach(task => createTaskElement(task, false));
+    }
+
+    if (addTaskBtn && todoList) {
+        addTaskBtn.addEventListener('click', async () => {
+            const { data: saved, error } = await sb.from('tasks')
+                .insert({ text: '', done: false })
+                .select()
+                .single();
+            if (error) {
+                reportError('adding your task', error);
+                return;
+            }
+            const newTask = {
+                id: saved.id,
+                text: '',
+                completed: false
+            };
+            const tasks = getTasks();
+            tasks.push(newTask);
+            saveTasks(tasks);
+
+            createTaskElement(newTask, true);
+        });
+    }
+
+    const pendingModal = document.getElementById('pending-tasks-modal');
+    const viewTasksLink = document.querySelector('.tasks');
+    const closePendingBtn = document.getElementById('close-pending-btn');
+    const pendingList = document.getElementById('pending-tasks-list');
+    const pendingSubtitle = document.getElementById('pending-subtitle');
+
+    function renderPendingTasksPopup() {
+        if (!pendingList) return;
+
+        const allTasks = getTasks();
+        const remaining = allTasks.filter(t => !t.completed && t.text.trim() !== '');
+
+        pendingList.innerHTML = '';
+
+        if (pendingSubtitle) {
+            pendingSubtitle.textContent = remaining.length > 0
+                ? `You have ${remaining.length} task${remaining.length === 1 ? '' : 's'} left to finish today.`
+                : 'All caught up for today!';
+        }
+
+        if (remaining.length === 0) {
+            const emptyLi = document.createElement('li');
+            emptyLi.className = 'pending-empty';
+            emptyLi.textContent = 'Nothing left to do — great job!';
+            pendingList.appendChild(emptyLi);
+            return;
+        }
+
+        remaining.forEach(task => {
+            const li = document.createElement('li');
+            li.className = 'pending-task-row';
+            li.innerHTML = `<i class="fa-regular fa-circle"></i><span></span>`;
+            li.querySelector('span').textContent = task.text;
+            pendingList.appendChild(li);
+        });
+    }
+
+    const closePendingModal = () => pendingModal?.classList.remove('active');
+
+    viewTasksLink?.addEventListener('click', (e) => {
+        e.preventDefault();
+        renderPendingTasksPopup();
+        pendingModal?.classList.add('active');
+    });
+
+    closePendingBtn?.addEventListener('click', closePendingModal);
+    pendingModal?.addEventListener('click', (e) => {
+        if (e.target === pendingModal) closePendingModal();
+    });
+
+    updateDashboardReminders();
+});

@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to your dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="userdashboard.css">
+
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="websiteLogo">
+                <span class="logoImage">
+                    <img src="images/sti cares.png" alt="STI Cares" width="175">
+                </span>
+            </div>
+
+            <div class="logo">
+                <h3>Student Wellness Portal</h3>
+            </div>
+
+            <nav class="sidebar-nav">
+                <ul>
+                    <li>
+                        <a href="user_dashboard.html">
+                            <i class="fa-solid fa-house nav-icon"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="#">
+                            <i class="fa-solid fa-calendar-check nav-icon"></i>
+                            <span>My Appointments</span>
+                        </a>
+                    </li>
+                    
+                    <li>
+                        <a href="#">
+                            <i class="fa-solid fa-book-bookmark nav-icon"></i>
+                            <span>My Journal</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="MyWellBeing.html">
+                            <i class="fa-solid fa-chart-simple nav-icon"></i>
+                            <span>My Well-being</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="#">
+                            <i class="fa-solid fa-folder-open nav-icon"></i>
+                            <span>Resource Library</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <ul>
+                    <li class="crisis-support">
+                        <a href="#">
+                            <i class="fa-solid fa-phone-volume nav-icon"></i>
+                            <span>Contact More Support</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="#">
+                            <i class="fa-solid fa-gear nav-icon"></i>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="index.html">
+                            <i class="fa-solid fa-arrow-right-from-bracket nav-icon"></i>
+                            <span>Logout</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="navbar">
+                <button class="icon-btn">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+
+                <div class="navbar-right">
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-envelope"></i>
+                    </button>
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-bell"></i>
+                    </button>
+
+                    <span class="divider"></span>
+                    <div class="user-profile">
+                        <img src="images/nayeonnie.png" alt="Nayeon Lim" class="avatar">
+                        <div class="user-info">
+                            <span class="username">Nayeon Lim</span>
+                            <span class="user-role">Student</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="content">
+                <div class="welcome-banner">
+                    <div class="welcome-inner">
+                        <div class="hero-text">
+                            <div class="highlight">
+                                <span class="line"></span>
+                                <span>Your Well-Being Companion</span>
+                            </div>
+
+                            <h1 class="welcome-text">
+                                Welcome back, Nayeon! <span class="wave">👋</span>
+                            </h1>
+
+                            <p class="description">
+                                Taking care of your mental well-being is key to achieving academic success. You have 
+                                <span class="reminder">0 counseling sessions scheduled</span>
+                                for this week.
+                            </p>
+
+                            <div class="buttons-placeholder">
+                                <button class="booking">
+                                    <i class="fa-solid fa-calendar-plus text-xs"></i>
+                                    <span>Book Counseling Session</span>
+                                </button>
+
+                                <a href="#" class="tasks">
+                                    <span>View Today's Tasks</span>
+                                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="sticky-note">
+                            <div class="handwritten-background">
+                                <div class="leaf">
+                                    <i class="fa-solid fa-leaf"></i>
+                                </div>
+
+                                <span class="text">DAILY AFFIRMATION</span>
+                                <p class="text1">"Your progress matters."</p>
+                                <div class="heart">♡</div>
+                                <div class="accent-line"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-a">
+                    <div class="mood-card">
+                        <div>
+                            <div class="items">
+                                <h2 class="mood-text">
+                                    <span class="emoji">
+                                        <i class="fa-solid fa-face-smile"></i>
+                                    </span>
+                                    Daily Mood Check-in
+                                </h2>
+
+                                <span class="today">Today</span>
+                            </div>
+
+                            <p class="subtitle">How are you feeling today?</p>
+                        </div>
+
+                        <div class="emotions" id="mood-buttons">
+                            <button type="button" class="emotion-item">😁</button>
+
+                            <button type="button" class="emotion-item">😊</button>
+
+                            <button type="button" class="emotion-item">😐</button>
+
+                            <button type="button" class="emotion-item">😞</button>
+
+                            <button type="button" class="emotion-item">🫩</button>
+                        </div>
+
+                        <div class="feedback" id="mood-feedback">
+                            <i class="fa-solid fa-sparkles-text-sky-500 mt-0.5"></i>
+                            <span id="mood-message">Select how you feel to get a quick reflection.</span>
+                        </div>
+                    </div>
+
+                    <div class="session-card sessions-card">
+                        <div>
+                            <div class="title">
+                                <h2>
+                                    <span class="round">
+                                        <i class="fa-solid fa-calendar-check"></i>
+                                    </span>
+                                    Upcoming Sessions
+                                </h2>
+
+                                <span class="status status-pending" id="session-status">
+                                    Recent
+                                </span>
+                            </div>
+                            <p class="sub">Appointment Details</p>
+                        </div>
+
+                        <div class="profile">
+                            <img src="images/psychiatrist.png" alt="Guidance and Counseling Office" class="photo">
+                            
+                            <div style="flex: 1;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                                    <h3 class="counselor">Select a Counselor</h3>
+                                    <span class="status-badge" id="session-status" style="display: none;">Pending Review</span>
+                                </div>
+                                <p class="topic">No Topic Selected</p>
+                                <div class="b">
+                                    <i class="fa-solid fa-clock text-[10px]" weight="900"></i>
+                                    <span class="time-sched">No Schedule Booked</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button>
+                            <span>View All Sessions</span>
+                            <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                            <a href=""></a>
+                        </button>
+                    </div>
+                    
+                    <div class="right">
+                        <div class="bg">
+                            <div class="progress">
+                                <h2>
+                                    <div class="seedling">
+                                        <i class="fa-solid fa-heart-pulse"></i>
+                                    </div>
+                                    Wellness & Stress Level
+                                </h2>
+                            </div>
+
+                            <div class="indicators">
+                                <div>
+                                    <div class="stress-score">
+                                        <span>Stress Balance Score</span>
+                                    </div>
+
+                                    <div class="stress-line">
+                                        <div></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card-note">
+                                <div class="seedling">
+                                    <i class="fa-solid fa-seedling"></i>
+                                </div>
+
+                                <p>You are maintaining great balance! Keep up your daily check-ins</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="session-card todo-panel">
+                        <div>
+                            <div class="title">
+                                <h2>
+                                    <span class="list">
+                                        <i class="fa-solid fa-list-check"></i>
+                                    </span>
+                                    Today's Schedule and Academic Tasks
+                                </h2>
+
+                                <button type="button" id="add-task-btn" class="add-btn">
+                                    <i class="fa-solid fa-plus"></i> Add Task
+                                </button>
+                            </div>
+                            <p class="sub">Check off tasks as you complete them to track your progress</p>
+                        </div>
+
+                        <ul id="todo-list" class="todo-list"></ul>
+                    </div>
+
+                    <div class="session-card resources-card">
+                        <div>
+                            <div class="title">
+                                <h2>
+                                    <span class="list">
+                                        <i class="fa-solid fa-book-open"></i>
+                                    </span>
+                                    Resources
+                                </h2>
+                            </div>
+                            <p class="sub">Support and self-help, one tap away</p>
+                        </div>
+
+                        <ul class="resource-list">
+                            <li><a href="getsupport.html"><i class="fa-solid fa-hand-holding-heart"></i><span>Get support</span><i class="fa-solid fa-chevron-right"></i></a></li>
+                            <li><a href="learnmore.html"><i class="fa-solid fa-circle-info"></i><span>About STI Cares</span><i class="fa-solid fa-chevron-right"></i></a></li>
+                            <li><a href="faqs.html"><i class="fa-solid fa-circle-question"></i><span>FAQs</span><i class="fa-solid fa-chevron-right"></i></a></li>
+                        </ul>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="booking-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <h2>Book Counseling Session</h2>
+                    <p>Select your preferred topic and schedule</p>
+                </div>
+                <button type="button" class="close-btn" id="close-modal-btn">&times;</button>
+            </div>
+
+            <form id="booking-form">
+                <div class="form-group">
+                    <label for="counselor-select">Select Counselor</label>
+                    <select id="counselor-select" required>
+                        <option value="Ms. Kristine Rose G. Cruz, RGC">Ms. Kristine Rose G. Cruz, RGC (Guidance Counselor)</option>
+                        <option value="Ms. Laiza A. Parafina, RPm">Ms. Laiza A. Parafina, RPm (Guidance Associate)</option>
+                        <option value="Ms. Elijah Ryan A. Espejo, RPm">Ms. Elijah Ryan A. Espejo, RPm (Guidance Associate)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Session Focus Topic</label>
+                    <div class="topics-grid">
+                        <label class="topic-radio">
+                            <input type="radio" name="session-topic" value="Academic Stress">
+                            <span>Academic Stress</span>
+                        </label>
+                        <label class="topic-radio">
+                            <input type="radio" name="session-topic" value="Anxiety & Stress">
+                            <span>Anxiety & Stress</span>
+                        </label>
+                        <label class="topic-radio">
+                            <input type="radio" name="session-topic" value="Personal / Family Issues">
+                            <span>Personal / Family Issues</span>
+                        </label>
+                        <label class="topic-radio">
+                            <input type="radio" name="session-topic" value="Career / Future Orientation">
+                            <span>Career / Future Orientation</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="preferred-date">Preferred Date</label>
+                        <input type="date" id="preferred-date" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="preferred-time">Preferred Time</label>
+                        <select id="preferred-time" required>
+                            <option value="09:00-10:00AM">09:00-10:00AM</option>
+                            <option value="10:00-11:00AM">10:00-11:00AM</option>
+                            <option value="01:00-02:00PM">01:00-02:00PM</option>
+                            <option value="02:00-03:00PM">02:00-03:00PM</option>
+                            <option value="03:00-04:00PM">03:00-04:00PM</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" id="cancel-modal-btn">Cancel</button>
+                    <button type="submit" class="btn-confirm">Confirm Booking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div id="confirm-Modal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-icon">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <h3 id="modal=title">
+                Appointment Requested!
+            </h3>
+            <p id="modal-desc"></p>
+            <button type="button" class="btn-primary" onclick="closeConfirmModal()">Back to Dashboard</button>
+        </div>
+    </div>
+    
+    <div id="pending-tasks-modal" class="modal-overlay">
+        <div class="modal-card pending-modal-card">
+            <div class="modal-header">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <div class="list">
+                        <i class="fa-solid fa-list-check"></i>
+                    </div>
+                    <div>
+                        <h2>Things To Do Today</h2>
+                        <p id="pending-subtitle">Unfinished tasks from your to-do list.</p>
+                    </div>
+                </div>
+                <button type="button" id="close-pending-btn" class="close-btn">&times;</button>
+            </div>
+
+            <ul id="pending-tasks-list" class="pending-tasks-list"></ul>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
