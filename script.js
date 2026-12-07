@@ -26,6 +26,111 @@ async function logActivity(action, details = {}) {
     }
 }
 
+// ---------- User profile ----------
+let currentProfile = null;
+
+function initialsOf(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
+    return (parts[0][0] + last).toUpperCase();
+}
+
+function fallbackName(user) {
+    const fromSignUp = user?.user_metadata?.full_name;
+    if (fromSignUp && fromSignUp.trim()) return fromSignUp.trim().slice(0, 60);
+    return (user?.email || 'Student').split('@')[0].slice(0, 60);
+}
+
+function applyProfileToUI() {
+    const name = currentProfile?.full_name || 'Student';
+    const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    setText('userName', name);
+    setText('userAvatar', initialsOf(name));
+    setText('welcomeName', name.split(/\s+/)[0]);
+}
+
+async function loadProfile(user) {
+    const { data, error } = await sb.from('profiles').select('id, full_name').eq('id', user.id).maybeSingle();
+    if (error) console.error('[Supabase] load profile:', error.message);
+
+    if (data) {
+        currentProfile = { ...data };
+    } else {
+        // Older accounts (or a missed trigger): create the profile now.
+        const full_name = fallbackName(user);
+        const created = await sb.from('profiles').insert({ id: user.id, full_name }).select('id, full_name').single();
+        if (created.error) console.error('[Supabase] create profile:', created.error.message);
+        currentProfile = { id: user.id, full_name };
+    }
+    currentProfile.email = user.email || '';
+    applyProfileToUI();
+}
+
+function setupProfileModal() {
+    const trigger = document.getElementById('userProfile');
+    if (!trigger || !currentProfile) return;
+
+    const modal = document.createElement('div');
+    modal.className = 'profile-modal';
+    modal.innerHTML = `
+        <div class="profile-box" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+            <div class="avatar-initials" id="profileAvatar"></div>
+            <h3 id="profileTitle">Your Profile</h3>
+            <label for="profileName">Full name</label>
+            <input type="text" id="profileName" maxlength="60" autocomplete="name">
+            <label for="profileEmail">Email</label>
+            <input type="email" id="profileEmail" readonly>
+            <p class="profile-msg" id="profileMsg"></p>
+            <div class="profile-actions">
+                <button type="button" class="cancel" id="profileCancel">Cancel</button>
+                <button type="button" class="save" id="profileSave">Save</button>
+            </div>
+        </div>`;
+    document.body.appendChild(modal);
+
+    const nameInput = modal.querySelector('#profileName');
+    const emailInput = modal.querySelector('#profileEmail');
+    const avatar = modal.querySelector('#profileAvatar');
+    const msg = modal.querySelector('#profileMsg');
+    const saveBtn = modal.querySelector('#profileSave');
+
+    const open = () => {
+        nameInput.value = currentProfile.full_name;
+        emailInput.value = currentProfile.email;
+        avatar.textContent = initialsOf(currentProfile.full_name);
+        msg.textContent = '';
+        modal.classList.add('active');
+        nameInput.focus();
+    };
+    const close = () => modal.classList.remove('active');
+
+    trigger.addEventListener('click', open);
+    modal.querySelector('#profileCancel').addEventListener('click', close);
+    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+    nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveBtn.click(); });
+
+    saveBtn.addEventListener('click', async () => {
+        const newName = nameInput.value.trim().replace(/\s+/g, ' ');
+        if (!newName) { msg.textContent = 'Please enter your name.'; return; }
+        saveBtn.disabled = true;
+        const { error } = await sb.from('profiles')
+            .update({ full_name: newName, updated_at: new Date().toISOString() })
+            .eq('id', currentProfile.id);
+        saveBtn.disabled = false;
+        if (error) {
+            console.error('[Supabase] update profile:', error.message);
+            msg.textContent = 'Could not save. Please try again.';
+            return;
+        }
+        currentProfile.full_name = newName;
+        applyProfileToUI();
+        logActivity('profile_updated');
+        close();
+    });
+}
+
 function reportError(context, error) {
     console.error(`[Supabase] ${context}:`, error);
     alert(`Sorry, something went wrong (${context}). Please check your connection and try again.`);
@@ -231,7 +336,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             window.location.replace('index.html');
             return;
         }
-        await hydrateFromSupabase();
+        await Promise.all([hydrateFromSupabase(), loadProfile(session.user)]);
+        setupProfileModal();
         document.documentElement.style.visibility = 'visible';
         logActivity('page_view');
     }
@@ -295,6 +401,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     let verifyType = 'signup'; // 'signup' (new account) or 'email' (login code)
     const emailInput = document.getElementById('studEmail');
     const passwordWrap = document.getElementById('passwordWrap');
+    const nameWrap = document.getElementById('nameWrap');
+    const fullNameInput = document.getElementById('fullName');
     const confirmWrap = document.getElementById('confirmWrap');
     const confirmInput = document.getElementById('confirmPassword');
     const codeWrap = document.getElementById('codeWrap');
@@ -310,6 +418,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const signingUp = mode === 'signup';
 
         if (passwordWrap) passwordWrap.style.display = verifying ? 'none' : 'block';
+        if (nameWrap) nameWrap.style.display = signingUp ? 'block' : 'none';
+        if (fullNameInput) fullNameInput.required = signingUp;
         if (confirmWrap) confirmWrap.style.display = signingUp ? 'block' : 'none';
         if (codeWrap) codeWrap.style.display = verifying ? 'block' : 'none';
         if (passwordInput) passwordInput.required = !verifying;
@@ -383,6 +493,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             if (authMode === 'signup') {
+                const fullName = (fullNameInput?.value || '').trim().replace(/\s+/g, ' ');
+                if (!fullName) {
+                    showErrorModal('Sign Up Failed', 'Please enter your full name.');
+                    return;
+                }
                 if (!pass || pass.length < 6) {
                     showErrorModal('Sign Up Failed', 'Password must be at least 6 characters.');
                     return;
@@ -391,7 +506,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     showErrorModal('Sign Up Failed', 'Passwords do not match. Please try again.');
                     return;
                 }
-                const { data, error } = await sb.auth.signUp({ email, password: pass });
+                const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { full_name: fullName } } });
                 if (error) {
                     console.error('[Supabase] sign up:', error.message);
                     showErrorModal('Sign Up Failed', error.message);
