@@ -15,6 +15,17 @@ function clearCache() {
     localStorage.removeItem('currentUser');
 }
 
+async function logActivity(action, details = {}) {
+    try {
+        if (!sb) return;
+        const page = window.location.pathname.split('/').pop() || 'index.html';
+        const { error } = await sb.from('activity_log').insert({ action, details, page });
+        if (error) console.error('[Supabase] activity log:', error.message);
+    } catch (err) {
+        console.error('[Supabase] activity log:', err);
+    }
+}
+
 function reportError(context, error) {
     console.error(`[Supabase] ${context}:`, error);
     alert(`Sorry, something went wrong (${context}). Please check your connection and try again.`);
@@ -208,6 +219,7 @@ window.selectMood = function(moodLabel, messageText, buttonElement, opts = {}) {
         sb.from('mood_history')
             .upsert({ score: info.score, mood_date: isoToday }, { onConflict: 'user_id,mood_date' })
             .then(({ error }) => { if (error) console.error('[Supabase] save mood:', error); });
+        logActivity('mood_selected', { mood: info.key, score: info.score });
     }
 };
 
@@ -221,10 +233,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         await hydrateFromSupabase();
         document.documentElement.style.visibility = 'visible';
+        logActivity('page_view');
     }
 
     document.querySelector('.sidebar-footer a[href="index.html"]')?.addEventListener('click', async (e) => {
         e.preventDefault();
+        await logActivity('logout');
         await sb.auth.signOut();
         clearCache();
         window.location.href = 'index.html';
@@ -362,6 +376,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     if (codeInput) codeInput.value = '';
                     return;
                 }
+                await logActivity(verifyType === 'signup' ? 'sign_up' : 'login', { method: 'email_code' });
                 clearCache();
                 window.location.href = 'user_dashboard.html';
                 return;
@@ -384,6 +399,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
                 if (data.session) {
                     // Email confirmation is turned off in Supabase: logged in right away.
+                    await logActivity('sign_up', { method: 'password' });
                     clearCache();
                     window.location.href = 'user_dashboard.html';
                 } else {
@@ -402,6 +418,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 showErrorModal();
                 if (passwordInput) passwordInput.value = '';
             } else {
+                await logActivity('login', { method: 'password' });
                 clearCache();
                 window.location.href = 'user_dashboard.html';
             }
@@ -468,6 +485,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             renderUpcomingSessions();
             sb.from('appointments').update({ confirmed: true }).eq('id', appointments[0].id)
                 .then(({ error }) => { if (error) console.error('[Supabase] confirm appointment:', error); });
+            logActivity('appointment_confirmed', { appointment_id: appointments[0].id });
         }
     };
 
@@ -495,6 +513,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 reportError('saving your appointment', saveError);
                 return;
             }
+
+            logActivity('appointment_booked', { appointment_id: saved.id, counselor, topic, date: rawDate || null, time });
 
             const appointments = safeGetJSON('sti_appointments', []);
             appointments.unshift({
@@ -766,6 +786,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             saveTasks(tasks);
             sb.from('tasks').update({ done: checkbox.checked }).eq('id', task.id)
                 .then(({ error }) => { if (error) console.error('[Supabase] update task:', error); });
+            logActivity(checkbox.checked ? 'task_completed' : 'task_reopened', { task_id: task.id, text: textInput.value });
         });
 
         textInput.addEventListener('input', () => {
@@ -794,6 +815,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             clearTimeout(taskSaveTimers[task.id]);
             sb.from('tasks').delete().eq('id', task.id)
                 .then(({ error }) => { if (error) console.error('[Supabase] delete task:', error); });
+            logActivity('task_deleted', { task_id: task.id, text: textInput.value });
         });
 
         li.append(checkbox, textInput, deleteBtn);
@@ -816,6 +838,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 reportError('adding your task', error);
                 return;
             }
+            logActivity('task_added', { task_id: saved.id });
             const newTask = {
                 id: saved.id,
                 text: '',
