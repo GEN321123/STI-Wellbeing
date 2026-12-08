@@ -1,4 +1,4 @@
--- Run once in Supabase > SQL Editor > New query
+-- Run THIRD in Supabase > SQL Editor > New query (records what students do on the site)
 create table if not exists activity_log (
   id bigint generated always as identity primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,

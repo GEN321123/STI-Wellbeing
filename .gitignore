@@ -1,0 +1,11 @@
+# Never commit secrets (the Supabase *secret* / service_role key and database password)
+.env
+.env.*
+*.pem
+
+# Editor / OS files
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+node_modules/

@@ -7,8 +7,6 @@ const sb = window.sbClient;
 const CACHE_KEYS = ['sti_mood_history', 'user_daily_mood', 'sti_appointments', 'sti_todo_tasks'];
 const IS_PROTECTED_PAGE = /user_dashboard|MyWellBeing/i.test(window.location.pathname);
 
-if (IS_PROTECTED_PAGE) document.documentElement.style.visibility = 'hidden';
-
 function clearCache() {
     CACHE_KEYS.forEach(k => localStorage.removeItem(k));
     localStorage.removeItem('isLoggedIn');
@@ -105,6 +103,7 @@ function setupProfileModal() {
     };
     const close = () => modal.classList.remove('active');
 
+    window.openProfile = open;
     trigger.addEventListener('click', open);
     modal.querySelector('#profileCancel').addEventListener('click', close);
     modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
@@ -128,6 +127,74 @@ function setupProfileModal() {
         applyProfileToUI();
         logActivity('profile_updated');
         close();
+    });
+}
+
+function showToast(message) {
+    let toast = document.getElementById('appToast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'appToast';
+        toast.className = 'app-toast';
+        toast.setAttribute('role', 'status');
+        document.body.appendChild(toast);
+    }
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
+function showConnectionBanner() {
+    if (document.getElementById('connBanner')) return;
+    const bar = document.createElement('div');
+    bar.id = 'connBanner';
+    bar.setAttribute('role', 'alert');
+    bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:20000;background:#b91c1c;color:#fff;' +
+        'padding:10px 16px;text-align:center;font:600 14px Arial,sans-serif;';
+    bar.textContent = 'Cannot reach the server. Please check your internet connection and refresh the page.';
+    document.body.appendChild(bar);
+}
+
+// Sidebar toggle (hamburger), "Coming soon" links and notification buttons on the dashboard pages.
+function setupDashboardChrome() {
+    const mobile = window.matchMedia('(max-width: 900px)');
+    const toggle = document.querySelector('.navbar > .icon-btn');
+
+    if (document.querySelector('.sidebar')) {
+        const backdrop = document.createElement('div');
+        backdrop.className = 'sidebar-backdrop';
+        document.body.appendChild(backdrop);
+
+        toggle?.addEventListener('click', () => {
+            document.body.classList.toggle(mobile.matches ? 'sidebar-open' : 'sidebar-collapsed');
+        });
+        backdrop.addEventListener('click', () => document.body.classList.remove('sidebar-open'));
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') document.body.classList.remove('sidebar-open');
+        });
+        mobile.addEventListener?.('change', () => document.body.classList.remove('sidebar-open'));
+    }
+
+    document.querySelectorAll('.sidebar a[href="#"]').forEach((link) => {
+        const label = link.textContent.trim();
+        if (/settings/i.test(label)) {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                document.body.classList.remove('sidebar-open');
+                window.openProfile?.();
+            });
+        } else {
+            link.classList.add('coming-soon');
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                showToast(`${label} is coming soon`);
+            });
+        }
+    });
+
+    document.querySelectorAll('.navbar-right .icon-btn').forEach((btn) => {
+        btn.addEventListener('click', () => showToast('Coming soon'));
     });
 }
 
@@ -329,6 +396,29 @@ window.selectMood = function(moodLabel, messageText, buttonElement, opts = {}) {
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
+    if (typeof injectLoginModals === 'function' && document.getElementById('openBtn')) injectLoginModals();
+
+    if (!sb) {
+        showConnectionBanner();
+        document.documentElement.classList.remove('app-loading');
+        if (IS_PROTECTED_PAGE) return;
+    }
+
+    // Public pages: if the student is already signed in, the Login button becomes "My Dashboard".
+    let signedIn = false;
+    if (sb && !IS_PROTECTED_PAGE) {
+        sb.auth.getSession().then(({ data: { session } }) => {
+            if (!session) return;
+            signedIn = true;
+            const btn = document.getElementById('openBtn');
+            if (btn) btn.textContent = 'My Dashboard';
+        });
+    }
+
+    // Booking: no dates in the past
+    const bookingDate = document.getElementById('preferred-date');
+    if (bookingDate) bookingDate.min = getLocalTodayKey();
+
     if (IS_PROTECTED_PAGE) {
         const { data: { session } } = await sb.auth.getSession();
         if (!session) {
@@ -338,7 +428,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         await Promise.all([hydrateFromSupabase(), loadProfile(session.user)]);
         setupProfileModal();
-        document.documentElement.style.visibility = 'visible';
+        document.documentElement.classList.remove('app-loading');
+        setupDashboardChrome();
         logActivity('page_view');
     }
 
@@ -381,6 +472,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const navbar = document.querySelector('.navbar');
 
     function openModal() {
+        if (signedIn) { window.location.href = 'user_dashboard.html'; return; }
         if (modal) modal.style.display = 'block';
         if (navbar) navbar.classList.add('hide-nav');
     }
@@ -440,6 +532,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     emailCodeLink?.addEventListener('click', async (e) => {
         e.preventDefault();
+        if (!sb) { showErrorModal('Connection Problem', 'Cannot reach the server. Please check your internet connection and refresh the page.'); return; }
         const email = emailInput?.value.trim();
         if (!email) {
             showErrorModal('Email Needed', 'Please type your school email first, then click "Email me a login code".');
@@ -470,10 +563,32 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (event.target === modal) closeModal();
         if (event.target === errorModal) closeErrorModal();
     });
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        if (errorModal && errorModal.style.display === 'block') closeErrorModal();
+        else closeModal();
+    });
 
     if (loginForm) {
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (!sb) {
+                showErrorModal('Connection Problem', 'Cannot reach the server. Please check your internet connection and refresh the page.');
+                return;
+            }
+            if (submitBtn?.disabled) return;
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Please wait…'; }
+            try {
+                await handleAuthSubmit();
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+                setAuthMode(authMode);
+            }
+        });
+
+        async function handleAuthSubmit() {
+            // "Remember me" decides where the login is kept (see supabase-config.js)
+            localStorage.setItem('sti_remember', document.getElementById('rememberMe')?.checked === false ? '0' : '1');
             const email = emailInput?.value.trim();
             const pass = passwordInput?.value;
 
@@ -537,7 +652,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 clearCache();
                 window.location.href = 'user_dashboard.html';
             }
-        });
+        }
     }
 
     if (eyeIcon && passwordInput) {
