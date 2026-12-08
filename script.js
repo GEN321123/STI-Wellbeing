@@ -198,6 +198,16 @@ function setupDashboardChrome() {
     });
 }
 
+function friendlyAuthError(message = '') {
+    const m = message.toLowerCase();
+    if (m.includes('rate limit') || m.includes('too many') || m.includes('seconds')) return 'Too many emails were sent. Please wait a minute or two and try again.';
+    if (m.includes('signups not allowed') || m.includes('user not found')) return 'No account was found for that email. Please sign up first.';
+    if (m.includes('already registered')) return 'That email is already registered. Please log in instead.';
+    if (m.includes('invalid email')) return 'Please enter a valid email address.';
+    if (m.includes('error sending') || m.includes('smtp')) return 'The code could not be emailed right now. Please try again later.';
+    return message || 'Something went wrong. Please try again.';
+}
+
 function reportError(context, error) {
     console.error(`[Supabase] ${context}:`, error);
     alert(`Sorry, something went wrong (${context}). Please check your connection and try again.`);
@@ -503,6 +513,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const toggleLink = document.getElementById('toggleAuthMode');
     const toggleText = document.getElementById('toggleText');
     const emailCodeLink = document.getElementById('emailCodeLink');
+    const resendLink = document.getElementById('resendCodeLink');
+    let resendAvailableAt = 0;
 
     function setAuthMode(mode) {
         authMode = mode;
@@ -519,6 +531,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (codeInput) codeInput.required = verifying;
         if (emailInput) emailInput.readOnly = verifying;
         if (emailCodeLink) emailCodeLink.style.display = mode === 'login' ? 'inline' : 'none';
+        if (resendLink) resendLink.style.display = verifying ? 'inline' : 'none';
 
         if (submitBtn) submitBtn.textContent = verifying ? 'Verify Code' : signingUp ? 'Create Account' : 'Login';
         if (toggleText) toggleText.textContent = verifying ? '' : signingUp ? 'Already have an account?' : 'New student?';
@@ -541,9 +554,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
         if (error) {
             console.error('[Supabase] send login code:', error.message);
-            showErrorModal('Could Not Send Code', error.message);
+            showErrorModal('Could Not Send Code', friendlyAuthError(error.message));
             return;
         }
+        resendAvailableAt = Date.now() + 60000;
         verifyType = 'email';
         setAuthMode('verify');
         showErrorModal('Code Sent', `We sent a code to ${email}. Enter it below to log in.`);
@@ -552,6 +566,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     function closeErrorModal() {
         if (errorModal) errorModal.style.display = 'none';
     }
+
+    resendLink?.addEventListener('click', async (e) => {
+        e.preventDefault();
+        if (!sb) return;
+        const wait = Math.ceil((resendAvailableAt - Date.now()) / 1000);
+        if (wait > 0) {
+            showErrorModal('Please Wait', `You can request a new code in ${wait} seconds.`);
+            return;
+        }
+        const email = emailInput?.value.trim();
+        const { error } = verifyType === 'signup'
+            ? await sb.auth.resend({ type: 'signup', email })
+            : await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+        if (error) {
+            console.error('[Supabase] resend code:', error.message);
+            showErrorModal('Could Not Resend', friendlyAuthError(error.message));
+            return;
+        }
+        resendAvailableAt = Date.now() + 60000;
+        showErrorModal('Code Sent', `We sent a new code to ${email}. Check your inbox and spam folder.`);
+    });
 
     document.getElementById('openBtn')?.addEventListener('click', openModal);
     document.getElementById('closeBtn')?.addEventListener('click', closeModal);
@@ -624,7 +659,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { full_name: fullName } } });
                 if (error) {
                     console.error('[Supabase] sign up:', error.message);
-                    showErrorModal('Sign Up Failed', error.message);
+                    showErrorModal('Sign Up Failed', friendlyAuthError(error.message));
+                    return;
+                }
+                // With email confirmation on, Supabase hides "already registered" by returning a user with no identities.
+                if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+                    showErrorModal('Already Registered', 'That email already has an account. Please log in instead.');
+                    setAuthMode('login');
                     return;
                 }
                 if (data.session) {
@@ -634,6 +675,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     window.location.href = 'user_dashboard.html';
                 } else {
                     verifyType = 'signup';
+                    resendAvailableAt = Date.now() + 60000;
                     setAuthMode('verify');
                     if (passwordInput) passwordInput.value = '';
                     if (confirmInput) confirmInput.value = '';

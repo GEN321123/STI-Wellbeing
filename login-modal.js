@@ -48,7 +48,7 @@ function injectLoginModals() {
 
         <div class="container" style="background-color:#f1f1f1">
           <button type="button" class="cancelbtn" id="cancelBtn">Cancel</button>
-          <span class="psw"><span id="toggleText">New student?</span> <a href="#" id="toggleAuthMode">Sign up</a><br><a href="#" id="emailCodeLink">Email me a login code</a></span>
+          <span class="psw"><span id="toggleText">New student?</span> <a href="#" id="toggleAuthMode">Sign up</a><br><a href="#" id="emailCodeLink">Email me a login code</a><a href="#" id="resendCodeLink" style="display:none;">Resend code</a></span>
         </div>
       </form>
     </div>
