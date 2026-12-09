@@ -207,10 +207,6 @@ body {
   text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.15);
 }
 
-.cursive.container {
-  padding: 0 55px;
-}
-
 .handwritten.design {
   font-family: var(--font-handwritten);
   font-size: 28px;
@@ -240,43 +236,21 @@ body {
   height: 200px;
 }
 
-.features-wrapper {
-  background-color: #f4f8fc;
-  width: 100%;
-  padding: 60px 40px 80px;
-  box-sizing: border-box;
-}
-
+/* Four feature highlights under the hero */
 .features {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: flex-start;
-  width: 100%;         
-  max-width: -1400px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  width: 100%;
+  max-width: 1400px;
   margin: 0 auto;
-  padding: 20px 60px;
-  gap: 7%
+  padding: 40px 60px;
 }
 
 .feature-item {
-  flex: 1;
   display: flex;
-  flex-direction: row;          
-  align-items: center;         
-  gap: 24px;                  
-  padding: 0 40px;
-  position: relative;
-}
-
-.feature-item:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  top: 0;
-  height: 100%;
-  width: 1px;
-  background-color: #cbd5e1;
+  align-items: flex-start;
+  gap: 16px;
 }
 
 .icon1, .icon2, .icon3, .icon4 {
@@ -354,8 +328,28 @@ body {
   text-shadow: 0 2px 8px rgba(255, 255, 255, 0.8);  
 }
 
+/* ---------- Responsive ---------- */
+@media (max-width: 1000px) {
+  .content { padding: 60px 40px; }
+  .title { font-size: 56px; }
+  .cursive.container { display: none; }
+  .features { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 32px 40px; }
+}
+
 @media (max-width: 600px) {
-  * {
-    flex-direction: column; 
+  .navbar { flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
+  .websiteLogo { flex-wrap: wrap; }
+  .divider { display: none; }
+  .tagline { font-size: 14px; }
+  .content { padding: 32px 20px 16px; }
+  .subheading { font-size: 14px; letter-spacing: 2px; margin-bottom: 8px; }
+  .title { font-size: 40px; }
+  .description br { display: none; }
+  .backgroundcontainer { background-position: 70% center; }
+  .backgroundcontainer::before {
+    width: 100%;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.7));
   }
+  .wave svg { height: 90px; }
+  .features { grid-template-columns: 1fr; padding: 24px 20px 40px; }
 }

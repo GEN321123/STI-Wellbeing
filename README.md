@@ -21,7 +21,7 @@ and a well-being dashboard. Built with plain HTML/CSS/JavaScript and [Supabase](
 
 1. Create a project at supabase.com.
 2. In **SQL Editor**, run the files in `database/` **in order**: `01-tables.sql`, `02-mood-date.sql`,
-   `03-activity-log.sql`, `04-profiles.sql`.
+   `03-activity-log.sql`, `04-profiles.sql`, `05-school-email-only.sql`.
 3. Put your **Project URL** and **publishable key** in `supabase-config.js`
    (Supabase → Connect → API keys).
 4. Create a test student: **Authentication → Users → Add user** (tick *Auto Confirm User*),
@@ -41,10 +41,13 @@ In Supabase → **Table Editor**: `mood_history`, `appointments`, `tasks`, `prof
 - This site stores mood and counseling data. Keep the repository **private** and use only
   test accounts while it is a demo.
 
+## School email only
+
+Sign-up accepts only `@ortigas-cainta.sti.edu.ph` emails (change the domain in `supabase-config.js`
+and in `database/05-school-email-only.sql`). Students get a 6-digit code by email to verify it.
+
 ## Still to do
 
-- Email verification code on sign-up (needs a custom SMTP sender in Supabase)
 - Password reset
-- Limit sign-ups to the school email domain
 - My Appointments, My Journal, Resource Library pages (shown as "Soon")
 - Counselor view of student appointments

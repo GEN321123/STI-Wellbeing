@@ -13,7 +13,8 @@ function injectLoginModals() {
 
         <div class="container">
           <label for="studEmail"><b>School Email</b></label>
-          <input type="email" placeholder="Enter Microsoft Entra ID" id="studEmail" name="studEmail" required>
+          <input type="email" placeholder="Enter your school email" id="studEmail" name="studEmail" required>
+          <small id="emailHint" style="display:none; color:#64748b; margin:-8px 0 14px; font-size:0.8rem;"></small>
 
           <div id="nameWrap" style="display:none;">
             <label for="fullName"><b>Full Name</b></label>

@@ -1,14 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="app-loading">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>STI Cares - Tune in to your Wellness</title>
+    <title>Tune in to your Wellness</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="MyWellBeing.css">
+    <link rel="stylesheet" href="dashboard-extras.css">
+    <link rel="icon" href="images/sti%20cares.png">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 </head>
@@ -26,7 +28,6 @@
             </div>
 
             <nav class="sidebar-nav">
-                <p class="sidebar-subtitle">Workspace</p>
                 <ul>
                     <li>
                         <a href="user_dashboard.html">
@@ -36,14 +37,14 @@
                     </li>
 
                     <li>
-                        <a href="MyAppointment.html">
+                        <a href="#">
                             <i class="fa-solid fa-calendar-check nav-icon"></i>
                             <span>My Appointments</span>
                         </a>
                     </li>
                     
                     <li>
-                        <a href="MyJournal.html">
+                        <a href="#">
                             <i class="fa-solid fa-book-bookmark nav-icon"></i>
                             <span>My Journal</span>
                         </a>
@@ -55,20 +56,27 @@
                             <span>My Well-being</span>
                         </a>
                     </li>
+
+                    <li>
+                        <a href="#">
+                            <i class="fa-solid fa-folder-open nav-icon"></i>
+                            <span>Resource Library</span>
+                        </a>
+                    </li>
                 </ul>
             </nav>
 
             <div class="sidebar-footer">
                 <ul>
                     <li class="crisis-support">
-                        <a href="#" id="open-support-btn">
+                        <a href="getsupport.html" target="_blank" rel="noopener">
                             <i class="fa-solid fa-phone-volume nav-icon"></i>
                             <span>Contact More Support</span>
                         </a>
                     </li>
 
                     <li>
-                        <a href="StudentSettings.html">
+                        <a href="#">
                             <i class="fa-solid fa-gear nav-icon"></i>
                             <span>Settings</span>
                         </a>
@@ -86,7 +94,9 @@
 
         <div class="main-wrapper">
             <header class="navbar">
-                <div class="space"></div>
+                <button class="icon-btn">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
 
                 <div class="navbar-right">
                     <button class="icon-btn">
@@ -97,10 +107,10 @@
                     </button>
 
                     <span class="divider"></span>
-                    <div class="user-profile">
-                        <img src="images/nayeonnie.png" alt="Nayeon Lim" class="avatar">
+                    <div class="user-profile" id="userProfile" title="Edit your profile">
+                        <div class="avatar-initials" id="userAvatar">S</div>
                         <div class="user-info">
-                            <span class="username">Nayeon Lim</span>
+                            <span class="username" id="userName">Student</span>
                             <span class="user-role">Student</span>
                         </div>
                     </div>
@@ -173,111 +183,9 @@
                 </div>
             </main>
         </div>
-    </div>
-
-    <div id="support-modal" class="support-modal-overlay">
-        <div class="support-modal-card">
-            <div class="support-modal-header">
-                <div class="support-header-left">
-                    <div class="support-header-icon">
-                        <i class="fa-solid fa-life-ring"></i>
-                    </div>
-
-                    <div>
-                        <h3>Contact More Support</h3>
-                        <p>You are never alone — choose the level of support that feels right for you</p>
-                    </div>
-                </div>
-                <button type="button" id="close-support-btn" class="support-close-btn" title="Close">&times;</button>
-            </div>
-
-            <div class="support-modal-body">
-                <div class="support-tier-section">
-                    <span class="tier-label-red">1. IMMEDIATE 24/7 CRISIS & EMOTIONAL HELPLINES (FREE & CONFIDENTIAL)</span>
-
-                    <div class="helpline-grid">
-                        <div class="helpline-box">
-                            <span class="helpline-org">NATIONAL CENTER FOR MENTAL HEALTH</span>
-                            <div class="helpline-numbers">1553 • 0917-899-8727</div>
-                            <p class="helpline-sub">24/7 Luzon-wide toll-free mental health crisis line</p>
-
-                            <div class="helpline-btn-row">
-                                <a href="tel:1553" class="helpline-call-btn">
-                                    <i class="fa-solid fa-phone"></i> Call NCMH
-                                </a>
-                                <button type="button" class="helpline-copy-btn" data-copy="1553" title="Copy 1553">
-                                    <i class="fa-solid fa-copy"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="helpline-box">
-                            <span class="helpline-org">HOPELINE PH</span>
-                            <div class="helpline-numbers">(02) 8804-4673 • 0917-558-4673</div>
-                            <p class="helpline-sub">24/7 emotional support & suicide prevention</p>
-
-                            <div class="helpline-btn-row">
-                                <a href="tel:09175584673" class="helpline-call-btn">
-                                    <i class="fa-solid fa-phone"></i> Call Hopeline
-                                </a>
-                                <button type="button" class="helpline-copy-btn" data-copy="09175584673" title="Copy 0917-558-4673">
-                                    <i class="fa-solid fa-copy"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="counselor-outreach-box">
-                    <div class="outreach-top">
-                        <div class="outreach-icon">
-                            <i class="fa-solid fa-hand-holding-heart"></i>
-                        </div>
-                        <div>
-                            <h4>2. Ask an STI Counselor to Reach Out to Me</h4>
-                            <p>Too overwhelmed to pick a schedule? Send a quick signal and Ms. Elena Reyes (RGC) will message you first.</p>
-                        </div>
-                    </div>
-
-                    <form id="quickSupportForm" class="outreach-form">
-                        <input id="quickSupportNote" type="text" placeholder="Optional: Tell us briefly how we can best support you...">
-                        <button type="submit" class="outreach-submit-btn">Request Counselor Check-In</button>
-                    </form>
-                    <p id="quickSupportFeedback" class="outreach-feedback" style="display: none;"></p>
-                </div>
-
-                <div class="support-tier-section">
-                    <span class="tier-label-gray">3. ON-CAMPUS STI SUPPORT OFFICES</span>
-
-                    <div class="campus-grid">
-                        <div class="campus-box">
-                            <div class="campus-title">
-                                <i class="fa-solid fa-comments" style="color: #1e3a8a;"></i>
-                                <span>Guidance Office</span>
-                            </div>
-                            <p>3rd Floor • Mon to Fri, 8:00 AM to 5:00 PM</p>
-                        </div>
-
-                        <div class="campus-box">
-                            <div class="campus-title">
-                                <i class="fa-solid fa-kit-medical" style="color: #0d9488;"></i>
-                                <span>Campus Clinic</span>
-                            </div>
-                            <p>Near PE Area • Building C (School Nurse)</p>
-                        </div>
-
-                        <div class="campus-box">
-                            <div class="campus-title">
-                                <i class="fa-solid fa-graduation-cap" style="color: #d97706;"></i>
-                                <span>Academic Advising</span>
-                            </div>
-                            <p>Faculty Room • Program Head Consultation</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    </div> 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
     <script src="script.js"></script>              
 </body>
 </html>
