@@ -24,6 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const closeComposeModal = document.getElementById("closeComposeModal");
   const cancelComposeBtn = document.getElementById("cancelComposeBtn");
   const sendMessageForm = document.getElementById("sendMessageForm");
+  let activeConcernId = null;
   const msgRecipientInput = document.getElementById("msgRecipient");
   const msgContentInput = document.getElementById("msgContentInput");
 
@@ -96,7 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     notifListContainer.innerHTML = allNotifs.map(n => `
-      <div class="dropdown-item ${n.read ? "" : "unread"}" data-id="${n.id}" data-student="${n.studentName || ""}">
+      <div class="dropdown-item ${n.read ? "" : "unread"}" data-id="${n.id}" data-student="${n.studentName || ""}" data-related-table="${n.relatedTable || ""}" data-related-id="${n.relatedId || ""}">
         <div class="dropdown-item-title">${n.title}</div>
         <div class="dropdown-item-text">${n.body}</div>
         <div class="dropdown-item-time">${n.time} ${isCounselor ? "• Click to message student" : ""}</div>
@@ -108,9 +109,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const id = Number(item.dataset.id);
         const updated = getNotifications().map(n => n.id === id ? { ...n, read: true } : n);
         saveNotifications(updated);
+        window.STIShared?.markNotificationRead(id).catch(err => console.error('[Supabase] mark notification read:', err));
         renderNotifications();
 
         if (isCounselor && composeModal) {
+          activeConcernId = item.dataset.relatedTable === "student_concerns" ? item.dataset.relatedId : null;
           notifDropdown.style.display = "none";
           msgRecipientInput.value = item.dataset.student || currentStudentName;
           composeModal.style.display = "flex";
@@ -126,6 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
         n.targetRole === currentUserRole ? { ...n, read: true } : n
       );
       saveNotifications(updated);
+      window.STIShared?.markAllNotificationsRead().catch(err => console.error('[Supabase] mark notifications read:', err));
       renderNotifications();
     });
   }
@@ -193,10 +197,24 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   if (sendMessageForm) {
-    sendMessageForm.addEventListener("submit", (e) => {
+    sendMessageForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const text = msgContentInput.value.trim();
       if (!text) return;
+
+      if (activeConcernId && window.STIShared) {
+        try {
+          await window.STIShared.respondToConcern(activeConcernId, text);
+          activeConcernId = null;
+          msgContentInput.value = "";
+          composeModal.style.display = "none";
+          return;
+        } catch (error) {
+          console.error("[Supabase] counselor response:", error);
+          alert("Sorry, that response could not be sent. Please try again.");
+          return;
+        }
+      }
 
       const timestamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       const msgs = getMessages();

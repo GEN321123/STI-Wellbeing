@@ -1,4 +1,4 @@
-// ============================================================
+﻿// ============================================================
 //  Student pages: data comes from Supabase (see database/*.sql).
 //  localStorage is only a per-session cache so the existing UI code can read
 //  data synchronously; auth.js clears it on logout. Sign-in itself lives in auth.js.
@@ -13,11 +13,11 @@ function escapeHtml(value) {
 }
 
 const moodLevels = [
-    { key: 'Great',    emoji: '😁', score: 5, msg: 'Wonderful! Keep that positive energy glowing today.' },
-    { key: 'Good',     emoji: '😊', score: 4, msg: 'Great to hear! Stay focused and stay calm.' },
-    { key: 'Okay',     emoji: '😐', score: 3, msg: 'Taking it one step at a time is completely okay.' },
-    { key: 'Stressed', emoji: '😞', score: 2, msg: 'Remember to take deep breaths. We are here if you need to talk.' },
-    { key: 'Tired',    emoji: '🫩', score: 1, msg: 'Be gentle with yourself. Rest is part of progress.' }
+    { key: 'Great',    emoji: 'ðŸ˜', score: 5, msg: 'Wonderful! Keep that positive energy glowing today.' },
+    { key: 'Good',     emoji: 'ðŸ˜Š', score: 4, msg: 'Great to hear! Stay focused and stay calm.' },
+    { key: 'Okay',     emoji: 'ðŸ˜', score: 3, msg: 'Taking it one step at a time is completely okay.' },
+    { key: 'Stressed', emoji: 'ðŸ˜ž', score: 2, msg: 'Remember to take deep breaths. We are here if you need to talk.' },
+    { key: 'Tired',    emoji: 'ðŸ«©', score: 1, msg: 'Be gentle with yourself. Rest is part of progress.' }
 ];
 
 const analyticsMap = {
@@ -183,7 +183,7 @@ async function hydrateFromSupabase(profile) {
 
     const [moodRes, apptRes, taskRes, journalRes] = await Promise.all([
         sb.from('mood_history').select('score, mood_date').gte('mood_date', sinceIso).order('mood_date', { ascending: true }),
-        sb.from('appointments').select('*').order('id', { ascending: false }),
+        sb.from('appointments').select('id,user_id,counselor,mode,topic,date,time,reason,status,confirmed,rescheduled,created_at').order('id', { ascending: false }),
         sb.from('tasks').select('*').order('id', { ascending: true }),
         sb.from('journal_entries').select('*').order('created_at', { ascending: false })
     ]);
@@ -227,7 +227,7 @@ async function hydrateFromSupabase(profile) {
     localStorage.setItem('sti_journals', JSON.stringify((journalRes.data || []).map(j => ({
         id: j.id,
         title: j.title,
-        mood: j.mood || '😊 Good',
+        mood: j.mood || 'ðŸ˜Š Good',
         text: j.body || '',
         time: formatJournalTime(j.created_at)
     }))));
@@ -304,8 +304,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const dates = formatAppointmentDates(rawDate);
 
         const { data: saved, error } = await sb.from('appointments')
-            .insert({ counselor, mode, topic, date: rawDate || null, time, reason: reason || null, status: 'Pending Review' })
-            .select()
+        .insert({ counselor, mode, topic, date: rawDate || null, time, reason: reason || null, status: 'Pending Review' })
+            .select('id,user_id,counselor,mode,topic,date,time,reason,status,confirmed,rescheduled,created_at')
             .single();
         if (error) {
             reportError('saving your appointment', error);
@@ -337,7 +337,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 studentListEl.innerHTML = appointments.map((appt) => {
                     const isConfirmed = appt.status === 'Confirmed';
                     const badgeClass = isConfirmed ? 'confirmed' : 'pending';
-                    const badgeLabel = isConfirmed ? 'Confirmed' : 'Pending Review';
+                    const isCancelled = appt.status === 'Cancelled';
+                    const badgeLabel = isConfirmed ? 'Confirmed' : (isCancelled ? 'Cancelled' : (appt.status || 'Pending Review'));
                     const dateText = appt.rawDate || appt.dateDisplay || 'Upcoming Date';
                     const modeText = appt.mode || 'In-person';
                     const reasonText = appt.reason ? `<p class="session-reason">${escapeHtml(appt.reason)}</p>` : '';
@@ -353,7 +354,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
                             </div>
-                            <p class="session-meta">${escapeHtml(dateText)} • ${escapeHtml(appt.time)} • ${escapeHtml(modeText)}</p>
+                            <p class="session-meta">${escapeHtml(dateText)} â€¢ ${escapeHtml(appt.time)} â€¢ ${escapeHtml(modeText)}</p>
                             ${reasonText}
                         </div>
                     `;
@@ -378,7 +379,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (counselorEl) counselorEl.textContent = latest.counselor;
         if (topicEl) topicEl.textContent = latest.topic;
-        if (timeEl) timeEl.textContent = `${latest.dateDisplay} • ${latest.time} (${latest.mode || 'In-person'})`;
+        if (timeEl) timeEl.textContent = `${latest.dateDisplay} â€¢ ${latest.time} (${latest.mode || 'In-person'})`;
 
         if (statusBadge) {
             const isConfirmed = latest.status === 'Confirmed';
@@ -386,20 +387,20 @@ document.addEventListener('DOMContentLoaded', async () => {
             statusBadge.className = `status-badge ${isConfirmed ? 'confirmed' : 'pending'}`;
             statusBadge.innerHTML = isConfirmed
                 ? `<i class="fa-solid fa-circle-check"></i> Confirmed`
-                : `<i class="fa-solid fa-clock"></i> Pending Review`;
+                : `<i class="fa-solid fa-clock"></i> ${escapeHtml(latest.status || 'Pending Review')}`;
         }
     }
 
     // Cancelling a session removes it from the database too.
     window.deleteAppointment = async function (id) {
-        const { error } = await sb.from('appointments').delete().eq('id', id);
+        const { error } = await sb.from('appointments').update({ status: 'Cancelled', confirmed: false }).eq('id', id);
         if (error) {
             reportError('cancelling your session', error);
             return;
         }
         logActivity('appointment_cancelled', { appointment_id: id });
         const appointments = safeGetJSON('sti_appointments', []);
-        localStorage.setItem('sti_appointments', JSON.stringify(appointments.filter(appt => Number(appt.id) !== Number(id))));
+        localStorage.setItem('sti_appointments', JSON.stringify(appointments.map(appt => Number(appt.id) === Number(id) ? { ...appt, status: 'Cancelled' } : appt)));
         renderUpcomingSessions();
     };
 
@@ -531,7 +532,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
                     div.title = `${day.dateKey}: ${day.entry.mood} (${numScore}/5) - Stress Balance: ${day.entry.stressPercent ?? numScore * 20}%`;
                 } else {
-                    iconSpan.textContent = '•';
+                    iconSpan.textContent = 'â€¢';
                     iconSpan.style.color = '#cbd5e1';
                     if (day.isToday) {
                         div.style.setProperty('border', '2px solid #1d61e7', 'important');
@@ -777,7 +778,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (remaining.length === 0) {
             const emptyLi = document.createElement('li');
             emptyLi.className = 'pending-empty';
-            emptyLi.textContent = 'Nothing left to do — great job!';
+            emptyLi.textContent = 'Nothing left to do â€” great job!';
             pendingList.appendChild(emptyLi);
             return;
         }
@@ -804,6 +805,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     updateDashboardReminders();
+    window.addEventListener('sti:appointments', async () => {
+        await hydrateFromSupabase(profile);
+        renderUpcomingSessions();
+    });
 
     const supportModal = document.getElementById('support-modal');
     const closeSupportBtn = document.getElementById('close-support-btn');
@@ -826,11 +831,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     let activeJournalId = null;
 
     const journalMoodSettings = {
-        '😁 Great': { bg: '#dcfce7', color: '#15803d', quote: '"Remember to celebrate every small victory. You are making continuous progress!"' },
-        '😊 Good':  { bg: '#dbeafe', color: '#1d4ed8', quote: '"Steady, positive days build lasting resilience. Keep nurturing what works for you!"' },
-        '😐 Okay':  { bg: '#f1f5f9', color: '#475569', quote: '"Neutral days are completely normal. Taking time to check in with yourself already counts."' },
-        '😞 Stressed': { bg: '#ffe4e6', color: '#be123c', quote: '"Take things one step at a time. Pause, breathe, and reach out to Guidance if things feel heavy."' },
-        '🫩 Tired': { bg: '#fef3c7', color: '#b45309', quote: '"Rest is productive too. Give yourself permission to recharge before pushing forward."' }
+        'ðŸ˜ Great': { bg: '#dcfce7', color: '#15803d', quote: '"Remember to celebrate every small victory. You are making continuous progress!"' },
+        'ðŸ˜Š Good':  { bg: '#dbeafe', color: '#1d4ed8', quote: '"Steady, positive days build lasting resilience. Keep nurturing what works for you!"' },
+        'ðŸ˜ Okay':  { bg: '#f1f5f9', color: '#475569', quote: '"Neutral days are completely normal. Taking time to check in with yourself already counts."' },
+        'ðŸ˜ž Stressed': { bg: '#ffe4e6', color: '#be123c', quote: '"Take things one step at a time. Pause, breathe, and reach out to Guidance if things feel heavy."' },
+        'ðŸ«© Tired': { bg: '#fef3c7', color: '#b45309', quote: '"Rest is productive too. Give yourself permission to recharge before pushing forward."' }
     };
 
     async function deleteJournalEntry(id) {
@@ -856,7 +861,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         activeJournalId = Number(entry.id);
 
-        const style = journalMoodSettings[entry.mood] || journalMoodSettings['😊 Good'];
+        const style = journalMoodSettings[entry.mood] || journalMoodSettings['ðŸ˜Š Good'];
         document.getElementById('modalMoodBadge').textContent = entry.mood;
         document.getElementById('modalMoodBadge').style.backgroundColor = style.bg;
         document.getElementById('modalMoodBadge').style.color = style.color;
@@ -908,7 +913,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             e.preventDefault();
 
             const title = journalForm.querySelector('#j-title')?.value.trim() || '';
-            const mood = journalForm.querySelector('#j-mood')?.value || '😊 Good';
+            const mood = journalForm.querySelector('#j-mood')?.value || 'ðŸ˜Š Good';
             const text = journalForm.querySelector('#j-text')?.value.trim() || '';
 
             if (!title) return;
@@ -1022,11 +1027,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 if (submitBtn && statusText) {
                     const originalBtnText = submitBtn.textContent;
-                    statusText.textContent = '✓ Contact & privacy settings saved';
+                    statusText.textContent = 'âœ“ Contact & privacy settings saved';
                     statusText.style.color = '#15803d';
                     statusText.style.fontWeight = '600';
 
-                    submitBtn.textContent = 'Saved ✓';
+                    submitBtn.textContent = 'Saved âœ“';
                     submitBtn.style.backgroundColor = '#15803d';
 
                     setTimeout(() => {
@@ -1082,9 +1087,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     const saveMessages = (list) => localStorage.setItem('sti_messages', JSON.stringify(list));
 
     if (quickSupportForm) {
-        quickSupportForm.addEventListener('submit', (e) => {
+        quickSupportForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const note = quickSupportInput ? quickSupportInput.value.trim() : '';
+            try {
+                await window.STIShared?.submitConcern('Student check-in request', note || 'Student requested a counselor check-in.');
+            } catch (error) {
+                console.error('[Supabase] submit student concern:', error);
+                if (quickSupportFeedback) { quickSupportFeedback.style.display = 'block'; quickSupportFeedback.style.color = '#b91c1c'; quickSupportFeedback.textContent = 'Your request could not be sent. Please try again.'; }
+                return;
+            }
             const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
             const notifs = getNotifications();
@@ -1119,7 +1131,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 quickSupportFeedback.style.marginTop = '10px';
                 quickSupportFeedback.style.fontSize = '0.85rem';
                 quickSupportFeedback.style.fontWeight = '600';
-                quickSupportFeedback.textContent = '✓ Signal sent! Ms. Elena Reyes has been notified and will message you soon.';
+                quickSupportFeedback.textContent = 'âœ“ Signal sent! Ms. Elena Reyes has been notified and will message you soon.';
                 setTimeout(() => {
                     quickSupportFeedback.style.display = 'none';
                 }, 5000);
@@ -1146,7 +1158,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="dropdown-item ${n.read ? '' : 'unread'}" data-id="${n.id}" data-student="${n.studentName || ''}">
                 <div class="dropdown-item-title">${n.title}</div>
                 <div class="dropdown-item-text">${n.body}</div>
-                <div class="dropdown-item-time">${n.time} ${isCounselor ? '• Click to message student' : ''}</div>
+                <div class="dropdown-item-time">${n.time} ${isCounselor ? 'â€¢ Click to message student' : ''}</div>
             </div>
         `).join('');
 
@@ -1156,6 +1168,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const id = Number(item.dataset.id);
                 const updated = getNotifications().map(n => n.id === id ? { ...n, read: true } : n);
                 saveNotifications(updated);
+                window.STIShared?.markNotificationRead(id).catch(err => console.error('[Supabase] mark notification read:', err));
                 renderNotifications();
 
                 if (isCounselor && composeModal) {
@@ -1175,6 +1188,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 n.targetRole === currentUserRole ? { ...n, read: true } : n
             );
             saveNotifications(updated);
+            window.STIShared?.markAllNotificationsRead().catch(err => console.error('[Supabase] mark notifications read:', err));
             renderNotifications();
         });
     }
@@ -1204,9 +1218,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             return `
                 <div class="dropdown-item ${isUnread ? 'unread' : ''}" data-id="${m.id}" data-reply-to="${replyTarget}">
-                    <div class="dropdown-item-title">${m.from} → ${m.to}</div>
+                    <div class="dropdown-item-title">${m.from} â†’ ${m.to}</div>
                     <div class="dropdown-item-text">${m.body}</div>
-                    <div class="dropdown-item-time">${m.time} • Click to reply</div>
+                    <div class="dropdown-item-time">${m.time} â€¢ Click to reply</div>
                 </div>
             `;
         }).join('');
@@ -1327,3 +1341,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderNotifications();
     renderMessages();
 });
+
+
+
