@@ -1,0 +1,110 @@
+/* Added for login/database integration: profile popup, loading screen, toast message.
+   Linked from every page that needs a signed-in user. */
+/* Profile avatar + "Edit profile" popup (used on the dashboard pages) */
+.user-profile { cursor: pointer; border-radius: 10px; padding: 4px 8px; transition: background-color 0.2s ease; }
+.user-profile:hover { background-color: #f1f5f9; }
+
+.avatar-initials {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1d61e7, #87ceeb);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.profile-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(15, 23, 42, 0.5);
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.profile-modal.active { display: flex; }
+
+.profile-box {
+  background: #ffffff;
+  width: 100%;
+  max-width: 380px;
+  border-radius: 16px;
+  padding: 28px 24px 24px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  text-align: left;
+}
+.profile-box .avatar-initials { width: 64px; height: 64px; font-size: 1.4rem; margin: 0 auto 12px; display: flex; }
+.profile-box h3 { text-align: center; margin: 0 0 18px; color: #0f172a; font-size: 1.15rem; }
+.profile-box label { display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 6px; }
+.profile-box input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  box-sizing: border-box;
+  margin-bottom: 14px;
+}
+.profile-box input[readonly] { background: #f1f5f9; color: #64748b; }
+.profile-actions { display: flex; gap: 10px; margin-top: 6px; }
+.profile-actions button {
+  flex: 1;
+  height: 42px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.profile-actions .save { background: #1d61e7; color: #ffffff; }
+.profile-actions .cancel { background: #e2e8f0; color: #0f172a; }
+.profile-msg { min-height: 18px; font-size: 0.8rem; color: #dc2626; margin: 0 0 6px; text-align: center; }
+
+/* ---------- Loading screen (shown until the student's data is ready) ---------- */
+html.app-loading body { visibility: hidden; animation: appReveal 0s 8s forwards; }
+html.app-loading::after {
+  content: '';
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border: 4px solid #dbeafe;
+  border-top-color: #1d61e7;
+  border-radius: 50%;
+  animation: appSpin 0.8s linear infinite, appHide 0s 8s forwards;
+}
+@keyframes appSpin { to { transform: rotate(360deg); } }
+@keyframes appReveal { to { visibility: visible; } }   /* safety net if something fails to load */
+@keyframes appHide { to { opacity: 0; visibility: hidden; } }
+
+/* ---------- Small message ("Coming soon") ---------- */
+.app-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translate(-50%, 20px);
+  background: #0f172a;
+  color: #ffffff;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 11000;
+}
+.app-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.avatar-initials.small { width: 36px; height: 36px; }
+.user-profile.clickable { cursor: pointer; }

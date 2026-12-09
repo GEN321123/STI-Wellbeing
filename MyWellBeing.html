@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="app-loading" data-role="student">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="MyWellBeing.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
+    <link rel="stylesheet" href="auth-extras.css">
 </head>
 <body>
     <div class="dashboard-container">
@@ -97,10 +98,10 @@
                     </button>
 
                     <span class="divider"></span>
-                    <div class="user-profile">
-                        <img src="images/nayeonnie.png" alt="Nayeon Lim" class="avatar">
+                    <div class="user-profile" id="userProfile">
+                        <div class="avatar-initials" id="userAvatar">S</div>
                         <div class="user-info">
-                            <span class="username">Nayeon Lim</span>
+                            <span class="username" id="userName">Student</span>
                             <span class="user-role">Student</span>
                         </div>
                     </div>
@@ -278,6 +279,9 @@
             </div>
         </div>
     </div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="auth.js"></script>
     <script src="script.js"></script>              
 </body>
 </html>

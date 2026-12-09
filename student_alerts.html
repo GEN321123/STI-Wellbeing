@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="app-loading" data-role="counselor">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="student_alerts.css">
+    <link rel="stylesheet" href="auth-extras.css">
 </head>
 <body>
     <div class="dashboard-container">
@@ -88,10 +89,10 @@
                     </button>
 
                     <span class="divider"></span>
-                    <div class="user-profile">
+                    <div class="user-profile" id="userProfile">
                         <img src="/images/3bc4d9f7c42278000c3316b651e1eae0.jpg" alt="Elena Reyes" class="avatar">
                         <div class="user-info">
-                            <span class="username">Ms. Elena Reyes, RGC.</span>
+                            <span class="username" id="userName">Counselor</span>
                             <span class="user-role">Guidance Counselor</span>
                         </div>
                     </div>
@@ -441,6 +442,9 @@
             </form>
         </div>
     </div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="auth.js"></script>
     <script src="counselor.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   const isCounselor = window.location.pathname.includes("counselor");
   const currentUserRole = isCounselor ? "counselor" : "student";
-  const currentStudentName = localStorage.getItem("sti_student_name") || "Nayeon Lim";
+  const currentStudentName = localStorage.getItem("sti_student_name") || "Student";
   const counselorName = "Ms. Elena Reyes (RGC)";
 
   const quickSupportForm = document.getElementById("quickSupportForm");

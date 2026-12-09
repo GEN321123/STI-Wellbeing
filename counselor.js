@@ -1,3 +1,74 @@
+// ============================================================
+//  Counselor pages: sign-in is handled by auth.js (counselor accounts only).
+//  Student appointment requests come from Supabase; counselors can confirm / reschedule them.
+//  Sample rows, walk-ins and check-ins the counselor logs by hand stay in this browser only
+//  (they are not linked to a student account), as do alerts, referrals and follow-up tasks.
+// ============================================================
+const sb = window.sbClient;
+const Auth = window.STIAuth;
+const LOCAL_APPTS_KEY = "sti_counselor_local_appointments";
+let dbSnapshot = new Map(); // id -> fields last saved in the database (to detect what changed)
+let pendingWrites = 0;      // unsaved changes in flight; do not reload from the database meanwhile
+
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function appointmentFromRow(a, profile) {
+    return {
+        id: a.id,
+        db: true,
+        studentName: profile?.full_name || "Student",
+        studentId: profile?.student_id || "",
+        studentYear: profile?.program || "",
+        counselor: a.counselor,
+        mode: a.mode || "In-person",
+        topic: a.topic,
+        rawDate: a.date || "",
+        dateDisplay: a.date ? formatCounselorDate(a.date, a.date) : "Upcoming Date",
+        time: a.time,
+        reason: a.reason || "",
+        status: a.status || (a.confirmed ? "Confirmed" : "Pending Review"),
+        counselorNote: a.counselor_note || "",
+        rescheduled: !!a.rescheduled,
+        hiddenFromStudent: false
+    };
+}
+
+function dbFields(appt) {
+    return {
+        status: appt.status,
+        date: appt.rawDate || null,
+        time: appt.time,
+        counselor_note: appt.counselorNote || null,
+        rescheduled: !!appt.rescheduled
+    };
+}
+
+function readLocalAppointments() {
+    try { return JSON.parse(localStorage.getItem(LOCAL_APPTS_KEY)) || []; } catch (e) { return []; }
+}
+
+// Rebuild the appointment cache = every student's requests from the database + this browser's local-only rows.
+async function loadAppointmentsFromDatabase() {
+    const { data: rows, error } = await sb.from("appointments").select("*").order("id", { ascending: false });
+    if (error) {
+        console.error("[Supabase] appointments:", error);
+        return false;
+    }
+    const ids = [...new Set((rows || []).map(r => r.user_id))];
+    let profiles = {};
+    if (ids.length) {
+        const res = await sb.from("profiles").select("id, full_name, student_id, program").in("id", ids);
+        if (res.error) console.error("[Supabase] profiles:", res.error);
+        (res.data || []).forEach(p => { profiles[p.id] = p; });
+    }
+    const fromDb = (rows || []).map(r => appointmentFromRow(r, profiles[r.user_id]));
+    dbSnapshot = new Map(fromDb.map(a => [a.id, dbFields(a)]));
+    localStorage.setItem("sti_appointments", JSON.stringify([...fromDb, ...readLocalAppointments()]));
+    return true;
+}
+
 const COUNSELOR_EXAMPLE_APPOINTMENTS = [
     {
         id: 1001,
@@ -86,7 +157,9 @@ let selectedDateISO = getLocalTodayISO();
 let currentAlertContext = { name: "", studentId: "", program: "" };
 let incomingListFilter = "all"; 
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    const ctx = await Auth.ready;           // signed-in counselor only (others were redirected)
+    if (ctx && sb) await loadAppointmentsFromDatabase();
     ensureExamplesInStorage();
     bindWorkspaceControls();
     initCounselorChecklist();
@@ -109,11 +182,16 @@ window.addEventListener("storage", (event) => {
 });
 
 document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) {
-        ensureExamplesInStorage();
-        refreshAllCounselorViews();
-    }
+    if (!document.hidden) syncAndRefresh();
 });
+
+// Pick up new student requests without a manual reload.
+async function syncAndRefresh() {
+    if (sb && pendingWrites === 0) await loadAppointmentsFromDatabase();
+    ensureExamplesInStorage();
+    refreshAllCounselorViews();
+}
+setInterval(() => { if (!document.hidden) syncAndRefresh(); }, 30000);
 
 function refreshAllCounselorViews() {
     renderCalendar();
@@ -210,7 +288,7 @@ function ensureExamplesInStorage() {
     let modified = false;
 
     COUNSELOR_EXAMPLE_APPOINTMENTS.forEach(example => {
-        const existingIndex = current.findIndex(item => Number(item.id) === example.id);
+        const existingIndex = current.findIndex(item => !item.db && Number(item.id) === example.id);
         if (existingIndex === -1) {
             current.push({ ...example });
             modified = true;
@@ -236,6 +314,34 @@ function ensureExamplesInStorage() {
 
 function saveAppointments(list) {
     localStorage.setItem("sti_appointments", JSON.stringify(list));
+
+    // Local-only rows (walk-ins, check-ins) stay in this browser; sample rows are re-created on every load.
+    const exampleIds = COUNSELOR_EXAMPLE_APPOINTMENTS.map(e => e.id);
+    localStorage.setItem(LOCAL_APPTS_KEY, JSON.stringify(
+        list.filter(a => !a.db && !exampleIds.includes(Number(a.id)))
+    ));
+
+    // Student requests: save approvals / reschedules to the database.
+    if (sb) {
+        list.filter(a => a.db).forEach(appt => {
+            const next = dbFields(appt);
+            const prev = dbSnapshot.get(appt.id);
+            if (prev && JSON.stringify(prev) === JSON.stringify(next)) return;
+            dbSnapshot.set(appt.id, next);
+            pendingWrites++;
+            sb.from("appointments").update({ ...next, confirmed: next.status === "Confirmed" }).eq("id", appt.id)
+                .then(({ error }) => {
+                    pendingWrites--;
+                    if (error) {
+                        console.error("[Supabase] update appointment:", error);
+                        alert("Sorry, that change could not be saved. Please check your connection and try again.");
+                        syncAndRefresh();
+                    } else {
+                        Auth.logActivity("appointment_" + String(next.status).toLowerCase().replace(/\s+/g, "_"), { appointment_id: appt.id });
+                    }
+                });
+        });
+    }
     refreshAllCounselorViews();
 }
 
@@ -362,14 +468,14 @@ function renderSelectedDateSlots() {
         const bookedAppt = confirmedForDate.find(appt => normalizeSlotMatch(appt.time, slotTime));
 
         if (bookedAppt) {
-            const name = bookedAppt.studentName || "Nayeon Lim";
-            const idNum = bookedAppt.studentId || "02000314820";
+            const name = bookedAppt.studentName || "Student";
+            const idNum = bookedAppt.studentId || "No ID on file";
             return `
                 <div class="slot-row booked">
                     <div class="slot-time">${slotTime}</div>
                     <div class="slot-details">
-                        <strong>${name}</strong> <span class="slot-id">(${idNum})</span>
-                        <span class="slot-topic">• ${bookedAppt.topic || "Counseling"} (${bookedAppt.mode || "In-person"})</span>
+                        <strong>${escapeHtml(name)}</strong> <span class="slot-id">(${escapeHtml(idNum)})</span>
+                        <span class="slot-topic">• ${escapeHtml(bookedAppt.topic || "Counseling")} (${escapeHtml(bookedAppt.mode || "In-person")})</span>
                     </div>
                     <div class="slot-actions">
                         <span class="slot-badge approved">Approved</span>
@@ -423,9 +529,9 @@ function renderPendingRequestsQueue() {
     }
 
     queueContainer.innerHTML = pendingList.map(appt => {
-        const name = appt.studentName || "Nayeon Lim";
-        const idNum = appt.studentId || "02000314820";
-        const yearLevel = appt.studentYear || "BSIT - 3rd Year";
+        const name = appt.studentName || "Student";
+        const idNum = appt.studentId || "No ID on file";
+        const yearLevel = appt.studentYear || "Program not set";
         const formattedDate = formatCounselorDate(appt.rawDate, appt.dateDisplay);
 
         const isOnline = (appt.mode || "").toLowerCase().includes("online") ||
@@ -435,15 +541,15 @@ function renderPendingRequestsQueue() {
         const modeLabel = isOnline ? "Online" : "In-person";
 
         const reasonHtml = appt.reason && appt.reason.trim() !== ""
-            ? `<p class="request-reason"><strong>Reason:</strong> ${appt.reason}</p>`
+            ? `<p class="request-reason"><strong>Reason:</strong> ${escapeHtml(appt.reason)}</p>`
             : "";
 
         return `
             <div class="queue-request-card" data-id="${appt.id}">
                 <div class="queue-card-top">
                     <div>
-                        <div class="queue-student-name">${name}</div>
-                        <div class="queue-student-meta">${idNum} • ${yearLevel}</div>
+                        <div class="queue-student-name">${escapeHtml(name)}</div>
+                        <div class="queue-student-meta">${escapeHtml(idNum)} • ${escapeHtml(yearLevel)}</div>
                     </div>
                     <span class="mode-badge ${modeClass}">
                         <i class="fa-solid ${modeIcon}"></i> ${modeLabel}
@@ -451,8 +557,8 @@ function renderPendingRequestsQueue() {
                 </div>
 
                 <div class="queue-schedule-row">
-                    <span><i class="fa-solid fa-calendar"></i> ${formattedDate} at ${appt.time}</span>
-                    <span class="concern-tag">${appt.topic || "General Counseling"}</span>
+                    <span><i class="fa-solid fa-calendar"></i> ${escapeHtml(formattedDate)} at ${escapeHtml(appt.time)}</span>
+                    <span class="concern-tag">${escapeHtml(appt.topic || "General Counseling")}</span>
                 </div>
 
                 ${reasonHtml}
@@ -711,9 +817,9 @@ function renderIncomingAppointments() {
     }
 
     container.innerHTML = filtered.map(appt => {
-        const name = appt.studentName || "Nayeon Lim";
-        const idNum = appt.studentId || "02000314820";
-        const yearLevel = appt.studentYear || "BSIT - 3rd Year";
+        const name = appt.studentName || "Student";
+        const idNum = appt.studentId || "No ID on file";
+        const yearLevel = appt.studentYear || "Program not set";
         const formattedDate = formatCounselorDate(appt.rawDate, appt.dateDisplay);
         const isConfirmed = (appt.status || "").toLowerCase() === "confirmed";
 
@@ -741,15 +847,15 @@ function renderIncomingAppointments() {
             <div class="inner-container" data-id="${appt.id}">
                 <div class="student-info">
                     <div class="student-info-container">
-                        <span class="student-name">${name}</span>
-                        <span class="student-id">${idNum}</span>
-                        <span class="student-year">${yearLevel}</span>
+                        <span class="student-name">${escapeHtml(name)}</span>
+                        <span class="student-id">${escapeHtml(idNum)}</span>
+                        <span class="student-year">${escapeHtml(yearLevel)}</span>
                     </div>
 
                     <div class="second-container">
                         <span>
                             <i class="fa-solid fa-calendar"></i>
-                            ${formattedDate} at ${appt.time}
+                            ${escapeHtml(formattedDate)} at ${escapeHtml(appt.time)}
                         </span>
                         <span class="separator">•</span>
                         <span class="mode-badge ${modeClass}">
@@ -757,12 +863,12 @@ function renderIncomingAppointments() {
                             ${modeLabel}
                         </span>
                         <span class="separator">•</span>
-                        <span class="concern-tag">${appt.topic || "General Counseling"}</span>
+                        <span class="concern-tag">${escapeHtml(appt.topic || "General Counseling")}</span>
                     </div>
 
                     <p class="appointment-text">
                         <strong>Reason:</strong>
-                        ${appt.reason || "Student counseling consultation."}
+                        ${escapeHtml(appt.reason || "Student counseling consultation.")}
                     </p>
                 </div>
 
@@ -1210,14 +1316,14 @@ function renderTodaysConfirmedSchedule() {
             <div class="schedule-card ${isDone ? "is-done" : ""}" data-slot-id="${slot.id}">
                 <div class="schedule-card-top">
                     <div class="schedule-primary">
-                        <span class="schedule-time">${slot.time}</span>
-                        <span class="schedule-student-name">${slot.studentName}</span>
+                        <span class="schedule-time">${escapeHtml(slot.time)}</span>
+                        <span class="schedule-student-name">${escapeHtml(slot.studentName)}</span>
                     </div>
                     <span class="status-badge ${isDone ? "done" : "upcoming"}">
                         ${isDone ? "Done" : "Upcoming"}
                     </span>
                 </div>
-                <p class="schedule-student-meta">${slot.topic} • ${slot.mode}</p>
+                <p class="schedule-student-meta">${escapeHtml(slot.topic)} • ${escapeHtml(slot.mode)}</p>
 
                 <div class="schedule-card-actions">
                     <button type="button" class="${notesBtnClass}" onclick="openSessionNotesModal('${slot.id}')">

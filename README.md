@@ -1,59 +1,75 @@
-# STI Cares – Guidance and Counseling Companion
+# STI Cares – Guidance and Counseling Companion (Website 1 + Supabase)
 
-A student wellness website: daily mood check-in, counseling session booking, a to-do list,
-and a well-being dashboard. Built with plain HTML/CSS/JavaScript and [Supabase](https://supabase.com)
-(login + database).
+Website 1's pages and design, now with real login and a database (Supabase).
+Plain HTML/CSS/JavaScript, no build step.
 
-## What's inside
+## How it fits together
 
-| File / folder | What it does |
+| File | What it does |
 |---|---|
-| `index.html`, `faqs.html`, `getsupport.html`, `learnmore.html` | Public pages |
-| `user_dashboard.html`, `MyWellBeing.html` | Student pages (login required) |
-| `script.js` | All the site's behavior (login, mood, booking, tasks, profile, activity log) |
-| `login-modal.js` | The login / sign-up popup shared by the public pages |
-| `supabase-config.js` | Supabase project URL + publishable key |
-| `styles.css`, `pagestyle.css`, `login.css` | Public page styles |
-| `userdashboard.css`, `MyWellBeing.css`, `dashboard-extras.css` | Student page styles |
-| `database/` | SQL to run in Supabase, in order (01 → 04) |
+| `supabase-config.js` | Supabase project URL + publishable key, allowed school-email domain |
+| `login-modal.js` | The login / sign-up popup (injected into the public pages) |
+| `auth.js` | **Sign-in, sign-up, emailed code, role check, page protection, profile popup, logout.** Loaded on every page |
+| `script.js` | Student pages: mood, appointments, to-do list, journal, settings (saved to Supabase) |
+| `counselor.js` | Counselor pages: shows student requests from Supabase; approve / reschedule saves back |
+| `auth-extras.css`, `login.css` | Styles for the profile popup / loading screen, and for the login popup |
+| `database/` | SQL to run in Supabase, in order: 01 → 06 |
+
+Pages mark who may open them with `<html data-role="student">` or `data-role="counselor"`.
+Anyone else is sent back to `index.html` (or to their own dashboard).
 
 ## Set up (first time)
 
-1. Create a project at supabase.com.
-2. In **SQL Editor**, run the files in `database/` **in order**: `01-tables.sql`, `02-mood-date.sql`,
-   `03-activity-log.sql`, `04-profiles.sql`, `05-school-email-only.sql`.
-3. Put your **Project URL** and **publishable key** in `supabase-config.js`
-   (Supabase → Connect → API keys).
-4. Create a test student: **Authentication → Users → Add user** (tick *Auto Confirm User*),
-   or use **Sign up** on the website.
-5. Open the folder in VS Code, right-click `index.html` → **Open with Live Server**.
+1. Create a project at supabase.com (or reuse the one in `supabase-config.js`).
+2. **SQL Editor** → run the files in `database/` **in order**: `01-tables.sql`, `02-mood-date.sql`,
+   `03-activity-log.sql`, `04-profiles.sql`, `05-school-email-only.sql`, `06-website1-features.sql`.
+3. Put your **Project URL** and **publishable key** in `supabase-config.js`.
+4. Open the folder in VS Code → right-click `index.html` → **Open with Live Server**.
 
-## Seeing what students do
+## Accounts
 
-In Supabase → **Table Editor**: `mood_history`, `appointments`, `tasks`, `profiles`, and
-`activity_log` (logins, page views, bookings, task changes, profile edits).
+- **Students** sign up on the website with their school email (`@ortigas-cainta.sti.edu.ph`). Every login needs
+  the password **and** a 6-digit code emailed to them.
+- **Counselors** are created by you, not on the website:
+  1. Supabase → **Authentication → Users → Add user** (tick *Auto Confirm User*) with the counselor's email.
+     The email must pass `05-school-email-only.sql` (school domain, or add it to `extra_allowed`).
+  2. SQL Editor:
+     ```sql
+     update public.profiles set role = 'counselor', full_name = 'Ms. Elena Reyes, RGC'
+     where id = (select id from auth.users where email = 'counselor@ortigas-cainta.sti.edu.ph');
+     ```
+  Students cannot give themselves this role (the database blocks it).
+
+## What is saved in Supabase
+
+| Feature | Table | Who can see it |
+|---|---|---|
+| Daily mood | `mood_history` | the student only |
+| Appointment requests | `appointments` | the student; **all counselors** (they confirm / reschedule) |
+| To-do list | `tasks` | the student only |
+| Journal | `journal_entries` | the student only (counselors cannot read it) |
+| Name, student ID, program, guardian contact & privacy settings | `profiles` | the student; counselors can read profiles |
+| Logins, page views, bookings… | `activity_log` | the student's own rows (view all in the Table Editor) |
+
+## Still stored in the browser only (not yet in Supabase)
+
+These worked in Website 1 through `localStorage`, so they only "reach" the other person on the same browser:
+
+- Messages and notifications between student and counselor (`notif.js`, the check-in signal button)
+- Counselor-side student alerts, referral logbook, follow-up tasks, session notes
+- Walk-in and check-in sessions the counselor logs by hand, and the three sample appointments
+- The mood-based alert on the counselor dashboard (counselors cannot read students' moods yet)
 
 ## Security notes
 
-- The **publishable key** is meant to be public; the Row Level Security policies in `database/`
-  are what protect each student's data. Keep RLS **on** for every table.
+- The **publishable key** is meant to be public; the Row Level Security rules in `database/` protect the data.
+  Keep RLS **on** for every table.
 - **Never** put the `sb_secret_...` / service_role key or the database password in this repo.
-- This site stores mood and counseling data. Keep the repository **private** and use only
-  test accounts while it is a demo.
-
-## School email only
-
-Sign-up accepts only `@ortigas-cainta.sti.edu.ph` emails (change the domain in `supabase-config.js`
-and in `database/05-school-email-only.sql`). Students get a 6-digit code by email to verify it.
-
-## Login security
-
-Every login needs the password **and** a 6-digit code emailed to the student's school email.
-Note: this check is enforced by the website. Supabase itself has no built-in password + email-code rule,
-so someone with technical skills who knows a password could talk to Supabase directly.
+- The "password + emailed code" rule is enforced by the website, not by Supabase itself.
+- `05-school-email-only.sql` lists a test address in `extra_allowed` — remove it before real use.
+- This site stores mood and counseling data: keep the repository **private** and use test accounts while it is a demo.
 
 ## Still to do
 
-- Password reset
-- My Appointments, My Journal, Resource Library pages (shown as "Soon")
-- Counselor view of student appointments
+- Password reset ("Forgot password?" was removed from the popup; there was no reset flow behind it)
+- Move messages / notifications / referrals to Supabase tables

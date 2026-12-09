@@ -1,294 +1,16 @@
 // ============================================================
-//  Supabase data layer
-//  localStorage is kept only as a per-session cache so the existing
-//  UI code keeps working; Supabase is the source of truth.
+//  Student pages: data comes from Supabase (see database/*.sql).
+//  localStorage is only a per-session cache so the existing UI code can read
+//  data synchronously; auth.js clears it on logout. Sign-in itself lives in auth.js.
 // ============================================================
 const sb = window.sbClient;
-const CACHE_KEYS = ['sti_mood_history', 'user_daily_mood', 'sti_appointments', 'sti_todo_tasks'];
-const IS_PROTECTED_PAGE = /user_dashboard|MyWellBeing/i.test(window.location.pathname);
+const Auth = window.STIAuth;
+const logActivity = (action, details) => Auth.logActivity(action, details);
+const reportError = (context, error) => Auth.reportError(context, error);
 
-function clearCache() {
-    CACHE_KEYS.forEach(k => localStorage.removeItem(k));
-    localStorage.removeItem('isLoggedIn');
-    localStorage.removeItem('currentUser');
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-
-async function logActivity(action, details = {}) {
-    try {
-        if (!sb) return;
-        const page = window.location.pathname.split('/').pop() || 'index.html';
-        const { error } = await sb.from('activity_log').insert({ action, details, page });
-        if (error) console.error('[Supabase] activity log:', error.message);
-    } catch (err) {
-        console.error('[Supabase] activity log:', err);
-    }
-}
-
-// ---------- User profile ----------
-let currentProfile = null;
-
-function initialsOf(name) {
-    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return '?';
-    const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
-    return (parts[0][0] + last).toUpperCase();
-}
-
-function fallbackName(user) {
-    const fromSignUp = user?.user_metadata?.full_name;
-    if (fromSignUp && fromSignUp.trim()) return fromSignUp.trim().slice(0, 60);
-    return (user?.email || 'Student').split('@')[0].slice(0, 60);
-}
-
-function applyProfileToUI() {
-    const name = currentProfile?.full_name || 'Student';
-    const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
-    setText('userName', name);
-    setText('userAvatar', initialsOf(name));
-    setText('welcomeName', name.split(/\s+/)[0]);
-}
-
-async function loadProfile(user) {
-    const { data, error } = await sb.from('profiles').select('id, full_name').eq('id', user.id).maybeSingle();
-    if (error) console.error('[Supabase] load profile:', error.message);
-
-    if (data) {
-        currentProfile = { ...data };
-    } else {
-        // Older accounts (or a missed trigger): create the profile now.
-        const full_name = fallbackName(user);
-        const created = await sb.from('profiles').insert({ id: user.id, full_name }).select('id, full_name').single();
-        if (created.error) console.error('[Supabase] create profile:', created.error.message);
-        currentProfile = { id: user.id, full_name };
-    }
-    currentProfile.email = user.email || '';
-    applyProfileToUI();
-}
-
-function setupProfileModal() {
-    const trigger = document.getElementById('userProfile');
-    if (!trigger || !currentProfile) return;
-
-    const modal = document.createElement('div');
-    modal.className = 'profile-modal';
-    modal.innerHTML = `
-        <div class="profile-box" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
-            <div class="avatar-initials" id="profileAvatar"></div>
-            <h3 id="profileTitle">Your Profile</h3>
-            <label for="profileName">Full name</label>
-            <input type="text" id="profileName" maxlength="60" autocomplete="name">
-            <label for="profileEmail">Email</label>
-            <input type="email" id="profileEmail" readonly>
-            <p class="profile-msg" id="profileMsg"></p>
-            <div class="profile-actions">
-                <button type="button" class="cancel" id="profileCancel">Cancel</button>
-                <button type="button" class="save" id="profileSave">Save</button>
-            </div>
-        </div>`;
-    document.body.appendChild(modal);
-
-    const nameInput = modal.querySelector('#profileName');
-    const emailInput = modal.querySelector('#profileEmail');
-    const avatar = modal.querySelector('#profileAvatar');
-    const msg = modal.querySelector('#profileMsg');
-    const saveBtn = modal.querySelector('#profileSave');
-
-    const open = () => {
-        nameInput.value = currentProfile.full_name;
-        emailInput.value = currentProfile.email;
-        avatar.textContent = initialsOf(currentProfile.full_name);
-        msg.textContent = '';
-        modal.classList.add('active');
-        nameInput.focus();
-    };
-    const close = () => modal.classList.remove('active');
-
-    window.openProfile = open;
-    trigger.addEventListener('click', open);
-    modal.querySelector('#profileCancel').addEventListener('click', close);
-    modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-    nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveBtn.click(); });
-
-    saveBtn.addEventListener('click', async () => {
-        const newName = nameInput.value.trim().replace(/\s+/g, ' ');
-        if (!newName) { msg.textContent = 'Please enter your name.'; return; }
-        saveBtn.disabled = true;
-        const { error } = await sb.from('profiles')
-            .update({ full_name: newName, updated_at: new Date().toISOString() })
-            .eq('id', currentProfile.id);
-        saveBtn.disabled = false;
-        if (error) {
-            console.error('[Supabase] update profile:', error.message);
-            msg.textContent = 'Could not save. Please try again.';
-            return;
-        }
-        currentProfile.full_name = newName;
-        applyProfileToUI();
-        logActivity('profile_updated');
-        close();
-    });
-}
-
-function showToast(message) {
-    let toast = document.getElementById('appToast');
-    if (!toast) {
-        toast = document.createElement('div');
-        toast.id = 'appToast';
-        toast.className = 'app-toast';
-        toast.setAttribute('role', 'status');
-        document.body.appendChild(toast);
-    }
-    toast.textContent = message;
-    toast.classList.add('show');
-    clearTimeout(showToast.timer);
-    showToast.timer = setTimeout(() => toast.classList.remove('show'), 2200);
-}
-
-function showConnectionBanner() {
-    if (document.getElementById('connBanner')) return;
-    const bar = document.createElement('div');
-    bar.id = 'connBanner';
-    bar.setAttribute('role', 'alert');
-    bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:20000;background:#b91c1c;color:#fff;' +
-        'padding:10px 16px;text-align:center;font:600 14px Arial,sans-serif;';
-    bar.textContent = 'Cannot reach the server. Please check your internet connection and refresh the page.';
-    document.body.appendChild(bar);
-}
-
-// Sidebar toggle (hamburger), "Coming soon" links and notification buttons on the dashboard pages.
-function setupDashboardChrome() {
-    const mobile = window.matchMedia('(max-width: 900px)');
-    const toggle = document.querySelector('.navbar > .icon-btn');
-
-    if (document.querySelector('.sidebar')) {
-        const backdrop = document.createElement('div');
-        backdrop.className = 'sidebar-backdrop';
-        document.body.appendChild(backdrop);
-
-        toggle?.addEventListener('click', () => {
-            document.body.classList.toggle(mobile.matches ? 'sidebar-open' : 'sidebar-collapsed');
-        });
-        backdrop.addEventListener('click', () => document.body.classList.remove('sidebar-open'));
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') document.body.classList.remove('sidebar-open');
-        });
-        mobile.addEventListener?.('change', () => document.body.classList.remove('sidebar-open'));
-    }
-
-    document.querySelectorAll('.sidebar a[href="#"]').forEach((link) => {
-        const label = link.textContent.trim();
-        if (/settings/i.test(label)) {
-            link.addEventListener('click', (e) => {
-                e.preventDefault();
-                document.body.classList.remove('sidebar-open');
-                window.openProfile?.();
-            });
-        } else {
-            link.classList.add('coming-soon');
-            link.addEventListener('click', (e) => {
-                e.preventDefault();
-                showToast(`${label} is coming soon`);
-            });
-        }
-    });
-
-    document.querySelectorAll('.navbar-right .icon-btn').forEach((btn) => {
-        btn.addEventListener('click', () => showToast('Coming soon'));
-    });
-}
-
-// "Outlook" for school emails, plain "Email" otherwise; plus a short tip for finding the message.
-function inboxName(email) {
-    const domain = (window.ALLOWED_EMAIL_DOMAIN || '').toLowerCase();
-    return domain && (email || '').toLowerCase().endsWith('@' + domain) ? 'Outlook' : 'Email';
-}
-function inboxTip(email) {
-    return inboxName(email) === 'Outlook'
-        ? " Can't find it? Check your Junk Email folder."
-        : " Can't find it? Check your spam folder.";
-}
-
-function friendlyAuthError(message = '') {
-    const m = message.toLowerCase();
-    if (m.includes('rate limit') || m.includes('too many') || m.includes('seconds')) return 'Too many emails were sent. Please wait a minute or two and try again.';
-    if (m.includes('signups not allowed') || m.includes('user not found')) return 'No account was found for that email. Please sign up first.';
-    if (m.includes('already registered')) return 'That email is already registered. Please log in instead.';
-    if (m.includes('database error saving new user')) return "That email can't be used to sign up. Please use your school email.";
-    if (m.includes('invalid email')) return 'Please enter a valid email address.';
-    if (m.includes('error sending') || m.includes('smtp')) return 'The code could not be emailed right now. Please try again later.';
-    return message || 'Something went wrong. Please try again.';
-}
-
-function reportError(context, error) {
-    console.error(`[Supabase] ${context}:`, error);
-    alert(`Sorry, something went wrong (${context}). Please check your connection and try again.`);
-}
-
-function formatApptDate(isoDate) {
-    if (!isoDate) return 'Upcoming Date';
-    const d = new Date(isoDate + 'T00:00:00');
-    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-}
-
-async function hydrateFromSupabase() {
-    const since = new Date();
-    since.setDate(since.getDate() - 60);
-    const sinceIso = `${since.getFullYear()}-${String(since.getMonth() + 1).padStart(2, '0')}-${String(since.getDate()).padStart(2, '0')}`;
-
-    const [moodRes, apptRes, taskRes] = await Promise.all([
-        sb.from('mood_history').select('score, mood_date').gte('mood_date', sinceIso).order('mood_date', { ascending: true }),
-        sb.from('appointments').select('*').order('id', { ascending: false }),
-        sb.from('tasks').select('*').order('id', { ascending: true })
-    ]);
-
-    if (moodRes.error) console.error('[Supabase] mood_history:', moodRes.error);
-    if (apptRes.error) console.error('[Supabase] appointments:', apptRes.error);
-    if (taskRes.error) console.error('[Supabase] tasks:', taskRes.error);
-
-    // Mood history -> { "M/D": entry }
-    const history = {};
-    let todayEntry = null;
-    const todayIso = getLocalTodayKey();
-    (moodRes.data || []).forEach(row => {
-        const info = moodLevels.find(m => m.score === row.score);
-        if (!info) return;
-        const [, mm, dd] = row.mood_date.split('-').map(Number);
-        const entry = {
-            score: info.score,
-            stressPercent: info.score * 20,
-            stressLabel: analyticsMap[info.score].text,
-            mood: info.key,
-            msg: info.msg,
-            emoji: info.emoji
-        };
-        history[`${mm}/${dd}`] = entry;
-        if (row.mood_date === todayIso) todayEntry = { date: todayIso, ...entry };
-    });
-    localStorage.setItem('sti_mood_history', JSON.stringify(history));
-    if (todayEntry) localStorage.setItem('user_daily_mood', JSON.stringify(todayEntry));
-    else localStorage.removeItem('user_daily_mood');
-
-    // Appointments
-    const appts = (apptRes.data || []).map(a => ({
-        id: a.id,
-        counselor: a.counselor,
-        topic: a.topic,
-        dateDisplay: formatApptDate(a.date),
-        time: a.time,
-        status: a.confirmed ? 'Confirmed' : 'Pending Review'
-    }));
-    localStorage.setItem('sti_appointments', JSON.stringify(appts));
-
-    // Tasks
-    const tasks = (taskRes.data || []).map(t => ({
-        id: t.id,
-        text: t.text || '',
-        completed: !!t.done
-    }));
-    localStorage.setItem('sti_todo_tasks', JSON.stringify(tasks));
-}
-
 
 const moodLevels = [
     { key: 'Great',    emoji: '😁', score: 5, msg: 'Wonderful! Keep that positive energy glowing today.' },
@@ -341,7 +63,7 @@ function updateDashboardBar(score) {
     if (progressNote) progressNote.textContent = config.note;
 }
 
-window.selectMood = function(moodLabel, messageText, buttonElement) {
+window.selectMood = function(moodLabel, messageText, buttonElement, opts = {}) {
     const container = document.getElementById('mood-buttons') || document.querySelector('.emotions');
     const messageSpan = document.getElementById('mood-message');
     const feedbackDiv = document.getElementById('mood-feedback');
@@ -409,18 +131,118 @@ window.selectMood = function(moodLabel, messageText, buttonElement) {
         msg: finalMsg,
         emoji: info.emoji
     }));
+
+    // Save to the database (one row per student per day), unless we are only re-showing today's saved mood.
+    if (!opts.skipSave && sb) {
+        sb.from('mood_history')
+            .upsert({ score: info.score, mood_date: isoToday }, { onConflict: 'user_id,mood_date' })
+            .then(({ error }) => { if (error) console.error('[Supabase] save mood:', error); });
+        logActivity('mood_selected', { mood: info.key, score: info.score });
+    }
 };
 
-document.addEventListener('DOMContentLoaded', () => {
-    const DEMO_EXAMPLE_IDS = [1001, 1002, 1003];
+// ---------- Load this student's data from Supabase into the session cache ----------
+function formatApptDate(isoDate) {
+    if (!isoDate) return 'Upcoming Date';
+    const d = new Date(isoDate + 'T00:00:00');
+    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function formatJournalTime(iso) {
+    const d = new Date(iso);
+    const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (d.toDateString() === new Date().toDateString()) return 'Today, ' + time;
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + time;
+}
+
+function appointmentFromRow(a, profile) {
+    return {
+        id: a.id,
+        db: true,
+        studentName: profile?.full_name || '',
+        studentId: profile?.student_id || '',
+        studentYear: profile?.program || '',
+        counselor: a.counselor,
+        mode: a.mode || 'In-person',
+        topic: a.topic,
+        rawDate: a.date || '',
+        dateDisplay: formatApptDate(a.date),
+        time: a.time,
+        reason: a.reason || '',
+        status: a.status || (a.confirmed ? 'Confirmed' : 'Pending Review'),
+        counselorNote: a.counselor_note || '',
+        rescheduled: !!a.rescheduled,
+        hiddenFromStudent: false
+    };
+}
+
+async function hydrateFromSupabase(profile) {
+    const since = new Date();
+    since.setDate(since.getDate() - 60);
+    const sinceIso = `${since.getFullYear()}-${String(since.getMonth() + 1).padStart(2, '0')}-${String(since.getDate()).padStart(2, '0')}`;
+
+    const [moodRes, apptRes, taskRes, journalRes] = await Promise.all([
+        sb.from('mood_history').select('score, mood_date').gte('mood_date', sinceIso).order('mood_date', { ascending: true }),
+        sb.from('appointments').select('*').order('id', { ascending: false }),
+        sb.from('tasks').select('*').order('id', { ascending: true }),
+        sb.from('journal_entries').select('*').order('created_at', { ascending: false })
+    ]);
+
+    if (moodRes.error) console.error('[Supabase] mood_history:', moodRes.error);
+    if (apptRes.error) console.error('[Supabase] appointments:', apptRes.error);
+    if (taskRes.error) console.error('[Supabase] tasks:', taskRes.error);
+    if (journalRes.error) console.error('[Supabase] journal_entries:', journalRes.error);
+
+    // Mood history -> { "M/D": entry }
+    const history = {};
+    let todayEntry = null;
+    const todayIso = getLocalTodayKey();
+    (moodRes.data || []).forEach(row => {
+        const info = moodLevels.find(m => m.score === row.score);
+        if (!info) return;
+        const [, mm, dd] = row.mood_date.split('-').map(Number);
+        const entry = {
+            score: info.score,
+            stressPercent: info.score * 20,
+            stressLabel: analyticsMap[info.score].text,
+            mood: info.key,
+            msg: info.msg,
+            emoji: info.emoji
+        };
+        history[`${mm}/${dd}`] = entry;
+        if (row.mood_date === todayIso) todayEntry = { date: todayIso, ...entry };
+    });
+    localStorage.setItem('sti_mood_history', JSON.stringify(history));
+    if (todayEntry) localStorage.setItem('user_daily_mood', JSON.stringify(todayEntry));
+    else localStorage.removeItem('user_daily_mood');
+
+    localStorage.setItem('sti_appointments', JSON.stringify((apptRes.data || []).map(a => appointmentFromRow(a, profile))));
+
+    localStorage.setItem('sti_todo_tasks', JSON.stringify((taskRes.data || []).map(t => ({
+        id: t.id,
+        text: t.text || '',
+        completed: !!t.done
+    }))));
+
+    localStorage.setItem('sti_journals', JSON.stringify((journalRes.data || []).map(j => ({
+        id: j.id,
+        title: j.title,
+        mood: j.mood || '😊 Good',
+        text: j.body || '',
+        time: formatJournalTime(j.created_at)
+    }))));
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    // Wait for auth.js: signed-in student only (anyone else was already redirected).
+    const ctx = await Auth.ready;
+    if (!ctx || !sb) return;
+    const profile = ctx.profile;
+    await hydrateFromSupabase(profile);
+
+    // The cache only ever holds this student's own appointments (row-level security), so no filtering is needed.
     function getStudentAppointments() {
-        const all = safeGetJSON('sti_appointments', []);
-        return all.filter(appt => {
-            if (appt.hiddenFromStudent) return false;
-            if (DEMO_EXAMPLE_IDS.includes(Number(appt.id))) return false;
-            if (appt.studentId && appt.studentId !== '02000314820') return false;
-            return true;
-        });
+        return safeGetJSON('sti_appointments', []);
     }
 
     function updateDashboardReminders() {
@@ -446,257 +268,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    const modal = document.getElementById('id01');
-    const errorModal = document.getElementById('errorModal');
-    const loginForm = document.getElementById('loginForm');
-    const passwordInput = document.getElementById('password');
-    const eyeIcon = document.getElementById('eye-icon');
-    const navbar = document.querySelector('.navbar');
-
-    function openModal() {
-        if (modal) modal.style.display = 'block';
-        if (navbar) navbar.classList.add('hide-nav');
-    }
-    function closeModal() {
-        if (modal) modal.style.display = 'none';
-        if (navbar) navbar.classList.remove('hide-nav');
-    }
-    function showErrorModal(title = 'Incorrect Email or Password', text = "We couldn't log you in with those details. Please check your email and password, then try again.", kind = 'error') {
-        const t = document.getElementById('errorTitle');
-        const p = document.getElementById('errorText');
-        const icon = document.getElementById('errorIcon');
-        const box = errorModal ? errorModal.querySelector('.error-box') : null;
-        if (t) t.textContent = title;
-        if (p) p.textContent = text;
-        if (icon) icon.textContent = kind === 'info' ? '📧' : '⚠️';
-        if (box) box.classList.toggle('info', kind === 'info');
-        if (errorModal) errorModal.style.display = 'block';
-    }
-
-    // Modes: 'login' | 'signup' | 'verify' (enter the emailed code)
-    let authMode = 'login';
-    let verifyType = 'signup'; // 'signup' (new account) or 'email' (login code)
-    const emailInput = document.getElementById('studEmail');
-    const passwordWrap = document.getElementById('passwordWrap');
-    const emailHint = document.getElementById('emailHint');
-    const nameWrap = document.getElementById('nameWrap');
-    const fullNameInput = document.getElementById('fullName');
-    const confirmWrap = document.getElementById('confirmWrap');
-    const confirmInput = document.getElementById('confirmPassword');
-    const codeWrap = document.getElementById('codeWrap');
-    const codeInput = document.getElementById('otpCode');
-    const submitBtn = document.getElementById('authSubmitBtn');
-    const toggleLink = document.getElementById('toggleAuthMode');
-    const toggleText = document.getElementById('toggleText');
-    const emailCodeLink = document.getElementById('emailCodeLink');
-    const resendLink = document.getElementById('resendCodeLink');
-    let resendAvailableAt = 0;
-    let verifyMethod = 'email_code'; // 'email_code' (code only) or 'password+code'
-
-    function setAuthMode(mode) {
-        authMode = mode;
-        const verifying = mode === 'verify';
-        const signingUp = mode === 'signup';
-
-        if (passwordWrap) passwordWrap.style.display = verifying ? 'none' : 'block';
-        if (emailHint) {
-            emailHint.textContent = `Use your school email. Example: delacruz.123456@${window.ALLOWED_EMAIL_DOMAIN || 'school.edu'}`;
-            emailHint.style.display = signingUp ? 'block' : 'none';
-        }
-        if (nameWrap) nameWrap.style.display = signingUp ? 'block' : 'none';
-        if (fullNameInput) fullNameInput.required = signingUp;
-        if (confirmWrap) confirmWrap.style.display = signingUp ? 'block' : 'none';
-        if (codeWrap) codeWrap.style.display = verifying ? 'block' : 'none';
-        if (passwordInput) passwordInput.required = !verifying;
-        if (confirmInput) confirmInput.required = signingUp;
-        if (codeInput) codeInput.required = verifying;
-        if (emailInput) emailInput.readOnly = verifying;
-        if (emailCodeLink) emailCodeLink.style.display = mode === 'login' ? 'inline' : 'none';
-        if (resendLink) resendLink.style.display = verifying ? 'inline' : 'none';
-
-        if (submitBtn) submitBtn.textContent = verifying ? 'Verify Code' : signingUp ? 'Create Account' : 'Login';
-        if (toggleText) toggleText.textContent = verifying ? '' : signingUp ? 'Already have an account?' : 'New student?';
-        if (toggleLink) toggleLink.textContent = verifying ? 'Back to login' : signingUp ? 'Log in' : 'Sign up';
-    }
-
-    toggleLink?.addEventListener('click', (e) => {
-        e.preventDefault();
-        setAuthMode(authMode === 'login' ? 'signup' : 'login');
-    });
-
-    emailCodeLink?.addEventListener('click', async (e) => {
-        e.preventDefault();
-        if (!sb) { showErrorModal('Connection Problem', 'Cannot reach the server. Please check your internet connection and refresh the page.'); return; }
-        const email = emailInput?.value.trim();
-        if (!email) {
-            showErrorModal('Email Needed', 'Please type your school email first, then click "Email me a login code".');
-            return;
-        }
-        const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-        if (error) {
-            console.error('[Supabase] send login code:', error.message);
-            showErrorModal('Could Not Send Code', friendlyAuthError(error.message));
-            return;
-        }
-        resendAvailableAt = Date.now() + 60000;
-        verifyType = 'email';
-        verifyMethod = 'email_code';
-        setAuthMode('verify');
-        showErrorModal(`Check Your ${inboxName(email)}`, `We sent a 6-digit code to ${email}. Enter it below to log in.${inboxTip(email)}`, 'info');
-    });
-
-
-    function closeErrorModal() {
-        if (errorModal) errorModal.style.display = 'none';
-    }
-
-    resendLink?.addEventListener('click', async (e) => {
-        e.preventDefault();
-        if (!sb) return;
-        const wait = Math.ceil((resendAvailableAt - Date.now()) / 1000);
-        if (wait > 0) {
-            showErrorModal('Please Wait', `You can ask for a new code in ${wait} seconds.`, 'info');
-            return;
-        }
-        const email = emailInput?.value.trim();
-        const { error } = verifyType === 'signup'
-            ? await sb.auth.resend({ type: 'signup', email })
-            : await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-        if (error) {
-            console.error('[Supabase] resend code:', error.message);
-            showErrorModal('Could Not Resend', friendlyAuthError(error.message));
-            return;
-        }
-        resendAvailableAt = Date.now() + 60000;
-        showErrorModal('New Code Sent', `We sent a new code to ${email}. It can take a minute to arrive.${inboxTip(email)}`, 'info');
-    });
-
-
-    document.getElementById('openBtn')?.addEventListener('click', openModal);
-    document.getElementById('closeBtn')?.addEventListener('click', closeModal);
-    document.getElementById('cancelBtn')?.addEventListener('click', closeModal);
-    document.getElementById('closeErrorBtn')?.addEventListener('click', closeErrorModal);
-    document.getElementById('errorOkBtn')?.addEventListener('click', closeErrorModal);
-
-    window.addEventListener('click', (event) => {
-        if (event.target === modal) closeModal();
-        if (event.target === errorModal) closeErrorModal();
-    });
-
-    if (loginForm) {
-        loginForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const email = document.getElementById('studEmail')?.value.trim();
-            const pass = passwordInput?.value.trim();
-
-        async function handleAuthSubmit() {
-            // "Remember me" decides where the login is kept (see supabase-config.js)
-            localStorage.setItem('sti_remember', document.getElementById('rememberMe')?.checked === false ? '0' : '1');
-            const email = emailInput?.value.trim();
-            const pass = passwordInput?.value;
-
-            if (authMode === 'verify') {
-                const token = codeInput?.value.trim();
-                const { error } = await sb.auth.verifyOtp({ email, token, type: verifyType });
-                if (error) {
-                    console.error('[Supabase] verify code:', error.message);
-                    showErrorModal('Incorrect Code', 'That code is wrong or has expired. Check it and try again, or tap "Resend code" for a new one.');
-                    if (codeInput) codeInput.value = '';
-                    return;
-                }
-                await logActivity(verifyType === 'signup' ? 'sign_up' : 'login', { method: verifyType === 'signup' ? 'email_code' : verifyMethod });
-                clearCache();
-                window.location.href = 'user_dashboard.html';
-                return;
-            }
-
-            if (authMode === 'signup') {
-                const fullName = (fullNameInput?.value || '').trim().replace(/\s+/g, ' ');
-                if (!fullName) {
-                    showErrorModal('Sign Up Failed', 'Please enter your full name.');
-                    return;
-                }
-                const schoolDomain = (window.ALLOWED_EMAIL_DOMAIN || '').toLowerCase();
-                if (schoolDomain && !(email || '').toLowerCase().endsWith('@' + schoolDomain)) {
-                    const typedDomain = (email || '').toLowerCase().split('@')[1] || '';
-                    const closeToSchool = typedDomain.includes('ortigas') || typedDomain.includes('sti');
-                    if (closeToSchool) {
-                        showErrorModal('Check Your Email Spelling', `It should end with @${schoolDomain}\nExample: delacruz.123456@${schoolDomain}`);
-                    } else {
-                        showErrorModal('Use Your School Email', `Only school emails can sign up.\nExample: delacruz.123456@${schoolDomain}`);
-                    }
-                    return;
-                }
-                if (!pass || pass.length < 6) {
-                    showErrorModal('Sign Up Failed', 'Password must be at least 6 characters.');
-                    return;
-                }
-                if (pass !== confirmInput?.value) {
-                    showErrorModal('Sign Up Failed', 'Passwords do not match. Please try again.');
-                    return;
-                }
-                const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { full_name: fullName } } });
-                if (error) {
-                    console.error('[Supabase] sign up:', error.message);
-                    showErrorModal('Sign Up Failed', friendlyAuthError(error.message));
-                    return;
-                }
-                // With email confirmation on, Supabase hides "already registered" by returning a user with no identities.
-                if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-                    showErrorModal('Account Already Exists', 'That email already has an account. Please log in instead.');
-                    setAuthMode('login');
-                    return;
-                }
-                if (data.session) {
-                    // Email confirmation is turned off in Supabase: logged in right away.
-                    await logActivity('sign_up', { method: 'password' });
-                    clearCache();
-                    window.location.href = 'user_dashboard.html';
-                } else {
-                    verifyType = 'signup';
-                    resendAvailableAt = Date.now() + 60000;
-                    setAuthMode('verify');
-                    if (passwordInput) passwordInput.value = '';
-                    if (confirmInput) confirmInput.value = '';
-                    showErrorModal(`Check Your ${inboxName(email)}`, `Almost there! We sent a 6-digit code to ${email}. Enter it below to finish creating your account.${inboxTip(email)}`, 'info');
-                }
-                return;
-            }
-
-            const { error } = await sb.auth.signInWithPassword({ email, password: pass });
-            if (error) {
-                console.error('[Supabase] login:', error.message);
-                showErrorModal();
-                if (passwordInput) passwordInput.value = '';
-            } else {
-                // Password is correct. Drop this password-only session, then require the emailed code.
-                await sb.auth.signOut({ scope: 'local' });
-                const { error: codeError } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-                if (codeError) {
-                    console.error('[Supabase] send login code:', codeError.message);
-                    showErrorModal('Could Not Send Code', friendlyAuthError(codeError.message));
-                    return;
-                }
-                resendAvailableAt = Date.now() + 60000;
-                verifyType = 'email';
-                verifyMethod = 'password+code';
-                if (passwordInput) passwordInput.value = '';
-                setAuthMode('verify');
-                showErrorModal(`Check Your ${inboxName(email)}`, `Password accepted! We sent a 6-digit code to ${email}. Enter it below to finish logging in.${inboxTip(email)}`, 'info');
-            }
-        });
-    }
-
-    if (eyeIcon && passwordInput) {
-        eyeIcon.addEventListener('click', () => {
-            const isHidden = passwordInput.type === 'password';
-            passwordInput.type = isHidden ? 'text' : 'password';
-
-            const iconEl = eyeIcon.querySelector('i') || eyeIcon;
-            iconEl.classList.toggle('fa-eye', !isHidden);
-            iconEl.classList.toggle('fa-eye-slash', isHidden);
-        });
-    }
+    const bookingDate = document.getElementById('preferred-date') || document.getElementById('bookDate');
+    if (bookingDate) bookingDate.min = getLocalTodayKey(); // no dates in the past
 
     const bookingModal = document.getElementById('booking-modal');
     const confirmModal = document.getElementById('confirm-Modal');
@@ -726,26 +299,22 @@ document.addEventListener('DOMContentLoaded', () => {
         return { display: 'Upcoming Date', modal: rawDate || 'Upcoming Date' };
     }
 
-    function addAppointmentToStorage({ counselor, mode, topic, rawDate, time, reason = '' }) {
+    // Saves the request to the database as "Pending Review"; the counselor confirms it later.
+    async function addAppointmentToStorage({ counselor, mode, topic, rawDate, time, reason = '' }) {
         const dates = formatAppointmentDates(rawDate);
+
+        const { data: saved, error } = await sb.from('appointments')
+            .insert({ counselor, mode, topic, date: rawDate || null, time, reason: reason || null, status: 'Pending Review' })
+            .select()
+            .single();
+        if (error) {
+            reportError('saving your appointment', error);
+            return false;
+        }
+        logActivity('appointment_booked', { appointment_id: saved.id, counselor, mode, topic, date: rawDate || null, time });
+
         const appointments = safeGetJSON('sti_appointments', []);
-
-        appointments.unshift({
-            id: Date.now(),
-            studentName: 'Nayeon Lim',
-            studentId: '02000314820',
-            studentYear: 'BSIT - 3rd Year',
-            counselor,
-            mode,
-            topic,
-            rawDate,
-            dateDisplay: dates.display,
-            time,
-            reason,
-            status: 'Pending Review',
-            hiddenFromStudent: false
-        });
-
+        appointments.unshift(appointmentFromRow(saved, profile));
         localStorage.setItem('sti_appointments', JSON.stringify(appointments));
         renderUpcomingSessions();
 
@@ -753,6 +322,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (modalDesc) {
             modalDesc.textContent = `Your ${mode.toLowerCase()} session request with ${counselor} on ${dates.modal} at ${time} has been submitted and is pending counselor review.`;
         }
+        return true;
     }
 
     function renderUpcomingSessions() {
@@ -770,20 +340,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     const badgeLabel = isConfirmed ? 'Confirmed' : 'Pending Review';
                     const dateText = appt.rawDate || appt.dateDisplay || 'Upcoming Date';
                     const modeText = appt.mode || 'In-person';
-                    const reasonText = appt.reason ? `<p class="session-reason">${appt.reason}</p>` : '';
+                    const reasonText = appt.reason ? `<p class="session-reason">${escapeHtml(appt.reason)}</p>` : '';
 
                     return `
                         <div class="session-item">
                             <div class="session-item-top">
                                 <div class="session-title-group">
-                                    <span class="session-topic">${appt.topic}</span>
+                                    <span class="session-topic">${escapeHtml(appt.topic)}</span>
                                     <span class="session-badge ${badgeClass}">${badgeLabel}</span>
                                 </div>
                                 <button type="button" class="delete-appt-btn" onclick="deleteAppointment(${appt.id})" title="Cancel session">
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
                             </div>
-                            <p class="session-meta">${dateText} • ${appt.time} • ${modeText}</p>
+                            <p class="session-meta">${escapeHtml(dateText)} • ${escapeHtml(appt.time)} • ${escapeHtml(modeText)}</p>
                             ${reasonText}
                         </div>
                     `;
@@ -820,40 +390,32 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    window.deleteAppointment = function (id) {
+    // Cancelling a session removes it from the database too.
+    window.deleteAppointment = async function (id) {
+        const { error } = await sb.from('appointments').delete().eq('id', id);
+        if (error) {
+            reportError('cancelling your session', error);
+            return;
+        }
+        logActivity('appointment_cancelled', { appointment_id: id });
         const appointments = safeGetJSON('sti_appointments', []);
-        const updated = appointments.filter(appt => Number(appt.id) !== Number(id));
-        localStorage.setItem('sti_appointments', JSON.stringify(updated));
+        localStorage.setItem('sti_appointments', JSON.stringify(appointments.filter(appt => Number(appt.id) !== Number(id))));
         renderUpcomingSessions();
     };
 
-    window.confirmLatestAppointment = function () {
-        const all = safeGetJSON('sti_appointments', []);
-        const studentList = getStudentAppointments();
-        if (studentList.length > 0) {
-            const targetId = studentList[0].id;
-            const updated = all.map(a => Number(a.id) === Number(targetId) ? { ...a, status: 'Confirmed' } : a);
-            localStorage.setItem('sti_appointments', JSON.stringify(updated));
-            renderUpcomingSessions();
-        }
-    };
-
-    window.addEventListener('storage', (e) => {
-        if (e.key === 'sti_appointments') {
-            renderUpcomingSessions();
-        }
-    });
+    // Only a counselor can confirm a session (enforced by the database); the student page just shows the status.
 
     if (bookingForm) {
-        bookingForm.addEventListener('submit', (e) => {
+        bookingForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            addAppointmentToStorage({
+            const saved = await addAppointmentToStorage({
                 counselor: document.getElementById('counselor-select')?.value || 'Ms. Elena Reyes (RGC)',
                 mode: document.getElementById('session-mode-select')?.value || 'In-person',
                 topic: document.querySelector('input[name="session-topic"]:checked')?.value || 'General Counseling',
                 rawDate: document.getElementById('preferred-date')?.value || '',
                 time: document.getElementById('preferred-time')?.value || '01:00 PM'
             });
+            if (!saved) return;
 
             closeBookingModal();
             confirmModal?.classList.add('active');
@@ -862,9 +424,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (tabBookingForm) {
-        tabBookingForm.addEventListener('submit', (e) => {
+        tabBookingForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            addAppointmentToStorage({
+            const saved = await addAppointmentToStorage({
                 counselor: document.getElementById('bookCounselor')?.value || 'Ms. Elena Reyes (RGC)',
                 mode: document.getElementById('bookMode')?.value || 'In-person',
                 topic: document.getElementById('bookTopic')?.value || 'Academic Stress',
@@ -872,6 +434,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 time: document.getElementById('bookTime')?.value || '09:00-10:00AM',
                 reason: document.getElementById('bookReason')?.value.trim() || ''
             });
+            if (!saved) return;
 
             confirmModal?.classList.add('active');
             tabBookingForm.reset();
@@ -907,7 +470,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const matchedIdx = moodLevels.findIndex(m => m.key === activeEntry.mood);
             const matchedBtn = buttons[matchedIdx] || buttons.find(b => b.textContent.includes(activeEntry.emoji || ''));
             if (matchedBtn) {
-                window.selectMood(activeEntry.mood, activeEntry.msg, matchedBtn);
+                window.selectMood(activeEntry.mood, activeEntry.msg, matchedBtn, { skipSave: true });
             }
         }
     }
@@ -1081,6 +644,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const addTaskBtn = document.getElementById('add-task-btn');
     const todoList = document.getElementById('todo-list');
     const STORAGE_KEY = 'sti_todo_tasks';
+    const taskSaveTimers = {};
 
     function getTasks() {
         return safeGetJSON(STORAGE_KEY, []);
@@ -1121,6 +685,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 t.id === task.id ? { ...t, completed: checkbox.checked } : t
             );
             saveTasks(tasks);
+            sb.from('tasks').update({ done: checkbox.checked }).eq('id', task.id)
+                .then(({ error }) => { if (error) console.error('[Supabase] update task:', error); });
+            logActivity(checkbox.checked ? 'task_completed' : 'task_reopened', { task_id: task.id });
         });
 
         textInput.addEventListener('input', () => {
@@ -1128,6 +695,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 t.id === task.id ? { ...t, text: textInput.value } : t
             );
             saveTasks(tasks);
+            // Wait until the student pauses typing before saving.
+            clearTimeout(taskSaveTimers[task.id]);
+            taskSaveTimers[task.id] = setTimeout(() => {
+                sb.from('tasks').update({ text: textInput.value }).eq('id', task.id)
+                    .then(({ error }) => { if (error) console.error('[Supabase] save task text:', error); });
+            }, 500);
         });
 
         textInput.addEventListener('keydown', (e) => {
@@ -1141,6 +714,10 @@ document.addEventListener('DOMContentLoaded', () => {
             li.remove();
             const tasks = getTasks().filter(t => t.id !== task.id);
             saveTasks(tasks);
+            clearTimeout(taskSaveTimers[task.id]);
+            sb.from('tasks').delete().eq('id', task.id)
+                .then(({ error }) => { if (error) console.error('[Supabase] delete task:', error); });
+            logActivity('task_deleted', { task_id: task.id });
         });
 
         li.append(checkbox, textInput, deleteBtn);
@@ -1154,9 +731,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (addTaskBtn && todoList) {
-        addTaskBtn.addEventListener('click', () => {
+        addTaskBtn.addEventListener('click', async () => {
+            const { data: saved, error } = await sb.from('tasks')
+                .insert({ text: '', done: false })
+                .select()
+                .single();
+            if (error) {
+                reportError('adding your task', error);
+                return;
+            }
+            logActivity('task_added', { task_id: saved.id });
             const newTask = {
-                id: Date.now(),
+                id: saved.id,
                 text: '',
                 completed: false
             };
@@ -1247,7 +833,13 @@ document.addEventListener('DOMContentLoaded', () => {
         '🫩 Tired': { bg: '#fef3c7', color: '#b45309', quote: '"Rest is productive too. Give yourself permission to recharge before pushing forward."' }
     };
 
-    function deleteJournalEntry(id) {
+    async function deleteJournalEntry(id) {
+        const { error } = await sb.from('journal_entries').delete().eq('id', id);
+        if (error) {
+            reportError('deleting your journal entry', error);
+            return;
+        }
+        logActivity('journal_deleted', { entry_id: id });
         journalEntries = journalEntries.filter(entry => Number(entry.id) !== Number(id));
         localStorage.setItem('sti_journals', JSON.stringify(journalEntries));
         renderJournalList();
@@ -1295,12 +887,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="journal-left">
                     <div class="journal-emoji">${emoji}</div>
                     <div class="journal-info">
-                        <div class="journal-title">${entry.title}</div>
-                        <div class="journal-preview">${entry.text || 'No reflection notes added.'}</div>
+                        <div class="journal-title">${escapeHtml(entry.title)}</div>
+                        <div class="journal-preview">${escapeHtml(entry.text || 'No reflection notes added.')}</div>
                     </div>
                 </div>
                 <div class="journal-time">
-                    <span>${entry.time}</span>
+                    <span>${escapeHtml(entry.time)}</span>
                     <i class="fa-solid fa-chevron-right"></i>
                 </div>
             `;
@@ -1312,7 +904,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const journalForm = document.querySelector('#tab-journal form');
     if (journalForm) {
-        journalForm.addEventListener('submit', (e) => {
+        journalForm.addEventListener('submit', async (e) => {
             e.preventDefault();
 
             const title = journalForm.querySelector('#j-title')?.value.trim() || '';
@@ -1321,15 +913,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!title) return;
 
-            const now = new Date();
-            const formattedTime = 'Today, ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const { data: saved, error } = await sb.from('journal_entries')
+                .insert({ title, mood, body: text })
+                .select()
+                .single();
+            if (error) {
+                reportError('saving your journal entry', error);
+                return;
+            }
+            logActivity('journal_added', { entry_id: saved.id });
 
             journalEntries.unshift({
-                id: Date.now(),
-                title,
-                mood,
-                text,
-                time: formattedTime
+                id: saved.id,
+                title: saved.title,
+                mood: saved.mood,
+                text: saved.body || '',
+                time: formatJournalTime(saved.created_at)
             });
 
             localStorage.setItem('sti_journals', JSON.stringify(journalEntries));
@@ -1369,9 +968,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const settingsForm = document.querySelector('#view-settings form');
             if (!settingsForm) return;
 
-            const currentUser = localStorage.getItem('currentUser') || 'default';
-            const SETTINGS_STORAGE_KEY = `sti_user_settings_${currentUser}`;
-
             const fields = {
                 name: document.getElementById('setGuardianName'),
                 relationship: document.getElementById('setGuardianRelationship'),
@@ -1382,27 +978,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 dailyReminder: document.getElementById('setDailyReminder')
             };
 
+            // Settings live in the student's profile row (profiles.settings).
             function loadSavedSettings() {
-                const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
-                if (!raw) return;
-
-                try {
-                    const saved = JSON.parse(raw);
-                    if (fields.name && saved.name !== undefined) fields.name.value = saved.name;
-                    if (fields.relationship && saved.relationship !== undefined) fields.relationship.value = saved.relationship;
-                    if (fields.phone && saved.phone !== undefined) fields.phone.value = saved.phone;
-                    if (fields.email && saved.email !== undefined) fields.email.value = saved.email;
-                    if (fields.consent && typeof saved.consent === 'boolean') fields.consent.checked = saved.consent;
-                    if (fields.moodAlerts && typeof saved.moodAlerts === 'boolean') fields.moodAlerts.checked = saved.moodAlerts;
-                    if (fields.dailyReminder && typeof saved.dailyReminder === 'boolean') fields.dailyReminder.checked = saved.dailyReminder;
-                } catch (err) {
-                    console.error('Could not parse saved settings:', err);
-                }
+                const saved = profile.settings || {};
+                if (fields.name && saved.name !== undefined) fields.name.value = saved.name;
+                if (fields.relationship && saved.relationship !== undefined) fields.relationship.value = saved.relationship;
+                if (fields.phone && saved.phone !== undefined) fields.phone.value = saved.phone;
+                if (fields.email && saved.email !== undefined) fields.email.value = saved.email;
+                if (fields.consent && typeof saved.consent === 'boolean') fields.consent.checked = saved.consent;
+                if (fields.moodAlerts && typeof saved.moodAlerts === 'boolean') fields.moodAlerts.checked = saved.moodAlerts;
+                if (fields.dailyReminder && typeof saved.dailyReminder === 'boolean') fields.dailyReminder.checked = saved.dailyReminder;
             }
 
             loadSavedSettings();
 
-            settingsForm.addEventListener('submit', function (e) {
+            settingsForm.addEventListener('submit', async function (e) {
                 e.preventDefault();
                 e.stopPropagation();
 
@@ -1416,7 +1006,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     dailyReminder: fields.dailyReminder ? fields.dailyReminder.checked : false
                 };
 
-                localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(dataToSave));
+                const { error: settingsError } = await sb.from('profiles')
+                    .update({ settings: dataToSave, updated_at: new Date().toISOString() })
+                    .eq('id', profile.id);
+                if (settingsError) {
+                    reportError('saving your settings', settingsError);
+                    return;
+                }
+                profile.settings = dataToSave;
+                logActivity('settings_updated');
                 loadSavedSettings();
 
                 const submitBtn = settingsForm.querySelector('button[type="submit"]');
@@ -1432,7 +1030,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     submitBtn.style.backgroundColor = '#15803d';
 
                     setTimeout(() => {
-                        statusText.textContent = 'Changes save locally & sync';
+                        statusText.textContent = 'Changes are saved to your account';
                         statusText.style.color = '';
                         statusText.style.fontWeight = '';
                         submitBtn.textContent = originalBtnText;
@@ -1451,7 +1049,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const isCounselor = window.location.pathname.toLowerCase().includes('counselor');
     const currentUserRole = isCounselor ? 'counselor' : 'student';
-    const currentStudentName = 'Nayeon Lim';
+    const currentStudentName = profile.full_name || 'Student';
     const counselorName = 'Ms. Elena Reyes (RGC)';
 
     const quickSupportForm = document.getElementById('quickSupportForm');
