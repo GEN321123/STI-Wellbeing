@@ -150,6 +150,7 @@
   color: #d32f2f;
 }
 .error-body p {
+  white-space: pre-line;   /* lets the example sit on its own line */
   margin: 0 0 20px 0;
   font-size: 0.95rem;
   color: #555;

@@ -541,7 +541,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (passwordWrap) passwordWrap.style.display = verifying ? 'none' : 'block';
         if (emailHint) {
-            emailHint.textContent = `Use your school email (name.123456@${window.ALLOWED_EMAIL_DOMAIN || 'school.edu'})`;
+            emailHint.textContent = `Use your school email. Example: delacruz.123456@${window.ALLOWED_EMAIL_DOMAIN || 'school.edu'}`;
             emailHint.style.display = signingUp ? 'block' : 'none';
         }
         if (nameWrap) nameWrap.style.display = signingUp ? 'block' : 'none';
@@ -673,7 +673,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
                 const schoolDomain = (window.ALLOWED_EMAIL_DOMAIN || '').toLowerCase();
                 if (schoolDomain && !(email || '').toLowerCase().endsWith('@' + schoolDomain)) {
-                    showErrorModal('School Email Required', `Please sign up with your school email (name.123456@${schoolDomain}).`);
+                    const typedDomain = (email || '').toLowerCase().split('@')[1] || '';
+                    const closeToSchool = typedDomain.includes('ortigas') || typedDomain.includes('sti');
+                    if (closeToSchool) {
+                        showErrorModal('Check Your Email Spelling', `It should end with @${schoolDomain}\nExample: delacruz.123456@${schoolDomain}`);
+                    } else {
+                        showErrorModal('Use Your School Email', `Only school emails can sign up.\nExample: delacruz.123456@${schoolDomain}`);
+                    }
                     return;
                 }
                 if (!pass || pass.length < 6) {
