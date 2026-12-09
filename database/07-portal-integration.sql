@@ -1,5 +1,17 @@
 ﻿-- Run SEVENTH after 01-06. Safe, additive integration for the existing STI-Wellbeing schema.
 -- Private counseling notes are separated from student-visible replies.
+-- Defensive role bootstrap for the case where migration 06 did not persist its role DDL.
+alter table public.profiles add column if not exists role text not null default 'student';
+do $$ begin
+  if not exists(select 1 from pg_constraint where conname='profiles_role_check' and conrelid='public.profiles'::regclass) then
+    alter table public.profiles add constraint profiles_role_check check (role in ('student','counselor'));
+  end if;
+end $$;
+create or replace function public.is_counselor()
+returns boolean language sql stable security definer set search_path=public as $$
+  select exists (select 1 from public.profiles where id=auth.uid() and role='counselor');
+$$;
+grant execute on function public.is_counselor() to authenticated;
 
 create table if not exists public.student_concerns (
   id bigint generated always as identity primary key,
@@ -275,6 +287,7 @@ do $$ declare t text; begin
   end if;
  end loop;
 exception when undefined_object then null; end $$;
+
 
 
 
