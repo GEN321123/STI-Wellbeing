@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STI Cares - Referral Logbook</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="referral_logbook.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="websiteLogo">
+                <span class="logoImage">
+                    <img src="images/sti cares.png" alt="STI Cares" width="175">
+                </span>
+            </div>
+
+            <div class="logo">
+                <h3>Guidance Counselor Portal</h3>
+            </div>
+
+            <nav class="sidebar-nav">
+                <p class="sidebar-subtitle">Workspace</p>
+                <ul>
+                    <li>
+                        <a href="counselor_dashboard.html">
+                            <i class="fa-solid fa-house nav-icon"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="counselor_appointments.html">
+                            <i class="fa-solid fa-calendar-check nav-icon"></i>
+                            <span>Appointments</span>
+                        </a>
+                    </li>
+                    
+                    <li>
+                        <a href="student_alerts.html">
+                            <i class="fa-solid fa-heart-pulse w-4 nav-icon"></i>
+                            <span>Student Alerts</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="referral_logbook.html">
+                            <span class="nav-icon"><i class="fa-solid fa-book-medical"></i></span>
+                            <span>Referral Logbook</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <ul>
+                    <li>
+                        <a href="#">
+                            <i class="fa-solid fa-gear nav-icon"></i>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="index.html">
+                            <i class="fa-solid fa-arrow-right-from-bracket nav-icon"></i>
+                            <span>Logout</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="navbar">
+                <button type="button" class="menu-toggle" aria-label="Toggle Menu">
+                <i class="fa-solid fa-bars"></i>
+                </button>
+
+                <div class="navbar-right">
+                <div class="user-profile">
+                    <img src="images/3bc4d9f7c42278000c3316b651e1eae0.jpg" alt="Ms. Elena Reyes" class="avatar">
+                    <div class="user-info">
+                    <span class="user-name">Ms. Elena Reyes, RGC</span>
+                    <span class="user-role">Guidance Counselor</span>
+                    </div>
+                </div>
+                </div>
+            </header>
+
+            <main class="content">
+                <section class="welcome-banner">
+                    <div class="welcome-inner">
+                        <div>
+                        <div class="highlight">
+                            <span class="line"></span>
+                            <span>EXTERNAL CLINICAL & SPECIALIST DIRECTORY</span>
+                        </div>
+                        <h1 class="welcome-text">Student Referral Logbook</h1>
+                        <p class="description">
+                            Confidential registry of students referred to external mental health professionals, psychiatric facilities, and partner clinics, including guardian notification records and clinical notes.
+                        </p>
+                        <div class="buttons-placeholder">
+                            <button type="button" class="booking" onclick="openNewReferralLogModal()">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Log External Referral</span>
+                            </button>
+                        </div>
+                        </div>
+
+                        <div class="logbook-kpis">
+                        <div class="mini-kpi">
+                            <span class="mini-kpi-label">Total Referrals</span>
+                            <strong id="kpiTotalReferrals">0</strong>
+                        </div>
+                        <div class="mini-kpi urgent">
+                            <span class="mini-kpi-label">Immediate / Urgent</span>
+                            <strong id="kpiUrgentReferrals">0</strong>
+                        </div>
+                        <div class="mini-kpi resolved">
+                            <span class="mini-kpi-label">Completed / Cleared</span>
+                            <strong id="kpiCompletedReferrals">0</strong>
+                        </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="logbook-section">
+                    <div class="logbook-toolbar">
+                        <div class="logbook-title-group">
+                        <h3><span class="title-dot"></span> Referred Students Registry</h3>
+                        <p>Synced automatically from Student Alerts escalations and manual counselor entries</p>
+                        </div>
+
+                        <div class="logbook-controls">
+                        <div class="search-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="referralSearchInput" placeholder="Search student name, ID, or clinic..." oninput="renderReferralLogbook()" />
+                        </div>
+
+                        <select id="referralUrgencyFilter" onchange="renderReferralLogbook()">
+                            <option value="all">All Urgency Levels</option>
+                            <option value="Immediate">Immediate / Crisis</option>
+                            <option value="Urgent">Urgent (Within 24-48h)</option>
+                            <option value="Routine">Routine Consultation</option>
+                        </select>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="logbook-table">
+                            <thead>
+                                <tr>
+                                <th>Ref ID & Date</th>
+                                <th>Student Details</th>
+                                <th>Referred Facility / Specialist</th>
+                                <th>Guardian Notified</th>
+                                <th>Urgency</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="referralLogbookBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <div class="log-modal-overlay" id="viewReferralModal">
+        <div class="log-modal-box slip-box">
+            <div class="log-modal-header maroon">
+                <div>
+                    <span class="slip-eyebrow">STI CARES • CONFIDENTIAL CLINICAL REFERRAL RECORD</span>
+                    <h3 id="slipRefIdTitle">REF-2026-001</h3>
+                </div>
+                <button type="button" class="log-close-btn light" onclick="closeLogModal('viewReferralModal')">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="log-modal-body" id="printableReferralSlip">
+                <div class="slip-grid">
+                    <div class="slip-field">
+                        <span class="slip-label">Student Name</span>
+                        <strong id="slipStudentName">—</strong>
+                    </div>
+                    <div class="slip-field">
+                        <span class="slip-label">Student Number & Program</span>
+                        <strong id="slipStudentMeta">—</strong>
+                    </div>
+                    <div class="slip-field">
+                        <span class="slip-label">Date Issued</span>
+                        <strong id="slipDateIssued">—</strong>
+                    </div>
+                    <div class="slip-field">
+                        <span class="slip-label">Urgency Classification</span>
+                        <strong id="slipUrgency">—</strong>
+                    </div>
+                    <div class="slip-field full-span">
+                        <span class="slip-label">Referred Professional / Medical Facility</span>
+                        <strong id="slipFacility">—</strong>
+                    </div>
+                    <div class="slip-field full-span">
+                        <span class="slip-label">Parent / Legal Guardian Contacted</span>
+                        <strong id="slipGuardian">—</strong>
+                    </div>
+                </div>
+
+                <div class="slip-notes-block">
+                    <span class="slip-label">Clinical Reason & Counselor Assessment Notes</span>
+                    <p id="slipNotes">—</p>
+                </div>
+
+                <div class="slip-signoff">
+                    <div>
+                        <span class="slip-label">Referring Guidance Counselor</span>
+                        <strong id="slipCounselor">Ms. Elena Reyes, RGC</strong>
+                    </div>
+                    <div class="slip-status-control">
+                        <label for="slipStatusSelect" class="slip-label">Case Follow-up Status</label>
+                        <select id="slipStatusSelect" onchange="updateReferralStatusFromModal()">
+                            <option value="Referred / Pending Intake">Referred / Pending Intake</option>
+                            <option value="Under Specialist Care">Under Specialist Care</option>
+                            <option value="Follow-up Completed">Follow-up Completed</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="log-modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeLogModal('viewReferralModal')">Close</button>
+                <button type="button" class="btn-primary" onclick="window.print()">
+                    <i class="fa-solid fa-print"></i> Print Referral Slip
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="log-modal-overlay" id="newReferralLogModal">
+        <div class="log-modal-box">
+            <div class="log-modal-header">
+                <div>
+                    <h3>Log Student Referral</h3>
+                    <p>Record an external specialist or clinical referral into the guidance logbook</p>
+                </div>
+                <button type="button" class="log-close-btn" onclick="closeLogModal('newReferralLogModal')">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="newReferralLogForm" onsubmit="saveNewReferralEntry(event)">
+                <div class="log-modal-body">
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="logStudentName">Student Full Name *</label>
+                            <input type="text" id="logStudentName" placeholder="e.g., Nayeon Lim" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="logStudentId">Student ID *</label>
+                            <input type="text" id="logStudentId" placeholder="e.g., 02000314820" required />
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="logProgram">Program & Year Level *</label>
+                            <input type="text" id="logProgram" placeholder="e.g., BSIT - 3rd Year" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="logUrgency">Urgency Level *</label>
+                            <select id="logUrgency" required>
+                                <option value="Immediate / Crisis">Immediate / Crisis</option>
+                                <option value="Urgent (Within 24-48h)" selected>Urgent (Within 24-48h)</option>
+                                <option value="Routine Consultation">Routine Consultation</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="logFacility">Referred Professional / Facility *</label>
+                        <select id="logFacility" required>
+                            <option value="National Center for Mental Health (NCMH) — Outpatient Psychiatric Unit">National Center for Mental Health (NCMH) — Outpatient Psychiatric Unit</option>
+                            <option value="The Medical City Ortigas — Center for Behavioral Health">The Medical City Ortigas — Center for Behavioral Health</option>
+                            <option value="Rizal Provincial Hospital System (Taytay) — Psychiatry & Mental Health">Rizal Provincial Hospital System (Taytay) — Psychiatry & Mental Health</option>
+                            <option value="Ateneo Bulatao Center — Clinical Psychological Assessment">Ateneo Bulatao Center — Clinical Psychological Assessment</option>
+                            <option value="In-Touch Community Services — Licensed Clinical Psychologist">In-Touch Community Services — Licensed Clinical Psychologist</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="logGuardian">Parent / Guardian Contacted *</label>
+                        <input type="text" id="logGuardian" placeholder="e.g., Mrs. Grace Lim (Mother) — 0917-512-3390" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="logNotes">Clinical Observations & Reason for Referral *</label>
+                        <textarea id="logNotes" rows="3" placeholder="Summarize behavioral indicators, mood history, and recommended specialist evaluation..." required></textarea>
+                    </div>
+                </div>
+
+                <div class="log-modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeLogModal('newReferralLogModal')">Cancel</button>
+                    <button type="submit" class="btn-maroon">
+                        <i class="fa-solid fa-file-medical"></i> Save to Logbook
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script src="counselor.js"></script>
+</body>
+</html>

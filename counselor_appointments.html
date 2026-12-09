@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STI Cares - Appointments</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="counselor_appointments.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="websiteLogo">
+                <span class="logoImage">
+                    <img src="images/sti cares.png" alt="STI Cares" width="175">
+                </span>
+            </div>
+
+            <div class="logo">
+                <h3>Guidance Counselor Portal</h3>
+            </div>
+
+            <nav class="sidebar-nav">
+                <p class="sidebar-subtitle">Workspace</p>
+                <ul>
+                    <li>
+                        <a href="counselor_dashboard.html">
+                            <i class="fa-solid fa-house nav-icon"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="counselor_appointments.html">
+                            <i class="fa-solid fa-calendar-check nav-icon"></i>
+                            <span>Appointments</span>
+                        </a>
+                    </li>
+                    
+                    <li>
+                        <a href="student_alerts.html">
+                            <i class="fa-solid fa-heart-pulse w-4 nav-icon"></i>
+                            <span>Student Alerts</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="referral_logbook.html">
+                            <span class="nav-icon"><i class="fa-solid fa-book-medical"></i></span>
+                            <span>Referral Logbook</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <ul>
+                    <li>
+                        <a href="#">
+                            <i class="fa-solid fa-gear nav-icon"></i>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="index.html">
+                            <i class="fa-solid fa-arrow-right-from-bracket nav-icon"></i>
+                            <span>Logout</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="navbar">
+                <div class="space"></div>
+
+                <div class="navbar-right">
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-envelope"></i>
+                    </button>
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-bell"></i>
+                    </button>
+
+                    <span class="divider"></span>
+                    <div class="user-profile">
+                        <img src="/images/3bc4d9f7c42278000c3316b651e1eae0.jpg" alt="Elena Reyes" class="avatar">
+                        <div class="user-info">
+                            <span class="username">Ms. Elena Reyes, RGC.</span>
+                            <span class="user-role">Guidance Counselor</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="content">
+                <div class="welcome-banner">
+                    <div class="welcome-inner">
+                        <div class="hero-text">
+                            <div class="highlight">
+                                <span>Guidance Office Desk</span>
+                            </div>
+
+                            <h1 class="welcome-text">
+                                Appointments & Availability <span class="wave">📅</span> 
+                            </h1>
+
+                            <p class="description">
+                                Stay connected with students reaching out for guidance and keep your one-on-one counseling schedule clear and accessible.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="schedule-workspace">
+                    <div class="schedule-two-col">
+                        <div class="calendar-card">
+                            <div class="card-header">
+                                <div class="header-text">
+                                    <div class="header-title-row">
+                                        <span class="title-dot teal"></span>
+                                        <h3>Counselor Schedule Calendar</h3>
+                                    </div>
+                                    <p>Select a date to view approved appointments and open availability</p>
+                                </div>
+
+                                <div class="month-nav">
+                                    <button type="button" id="prev-month-btn" class="month-nav-btn" title="Previous Month">
+                                        <i class="fa-solid fa-chevron-left"></i>
+                                    </button>
+
+                                    <span id="calendar-month-list" class="month-label">Month</span>
+
+                                    <button type="button" id="next-month-btn" class="month-nav-btn" title="Next Month">
+                                        <i class="fa-solid fa-chevron-right"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="legend-pills">
+                                <div class="legend-items">
+                                    <span class="legend-item">
+                                        <span class="legend-dot approved"></span>
+                                        Approved Session
+                                    </span>
+
+                                    <span class="legend-item">
+                                        <span class="legend-dot open"></span>
+                                        Available Slots Open
+                                    </span>
+
+                                    <span class="legend-item">
+                                        <span class="legend-dot closed"></span>
+                                        Weekend / Closed
+                                    </span>
+                                </div>
+
+                                <button type="button" id="open-walkin-btn" class="btn-log-walkin">
+                                    <i class="fa-solid fa-plus"></i>
+                                    Log Walk-in
+                                </button>
+                            </div>
+
+                            <div class="calendar-weekdays">
+                                <div>Sun</div>
+                                <div>Mon</div>
+                                <div>Tue</div>
+                                <div>Wed</div>
+                                <div>Thu</div>
+                                <div>Fri</div>
+                                <div>Sat</div>
+                            </div>
+
+                            <div id="calendar-grid" class="calendar-grid"></div>
+
+                            <div class="selected-date-panel">
+                                <div class="selected-date-header">
+                                    <h4 id="selected-date-heading">Schedule for Date</h4>
+                                    <p>Showing approved sessions &amp; remaining open counselor slots</p>
+                                </div>
+                                <div id="selected-date-slots" class="selected-date-slots"></div>
+                            </div>
+                        </div>
+
+                        <div class="requests-side-card">
+                            <div class="card-header">
+                                <div class="header-text">
+                                    <div class="header-title-row">
+                                        <span class="title-dot amber"></span>
+                                        <h3>Appointment Requests</h3>
+                                    </div>
+                                    <p>All pending student requests awaiting your review</p>
+                                </div>
+
+                                <span id="pending-queue-badge" class="pending-count-pill">0 pending</span>
+                            </div>
+
+                            <div id="pending-requests-queue" class="requests-queue-body">
+                                <div class="empty-requests-state">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                    <p class="empty-title">No pending requests to review</p>
+                                    <p class="empty-subtitle">All student booking requests have been reviewed and placed on your calendar</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div class="walkin-modal-overlay" id="walkinModal" role="dialog" aria-modal="true" aria-labelledby="walkinModalHeading">
+        <div class="walkin-modal-box">
+            <div class="walkin-modal-header">
+                <div>
+                    <h3 id="walkinModalHeading">Log Walk-In Counseling Session</h3>
+                    <p>Adds directly to Today&rsquo;s Confirmed Schedule</p>
+                </div>
+                <button type="button" class="walkin-close-btn" aria-label="Close modal" onclick="closeModal('walkinModal')">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="walkinForm" class="walkin-modal-body" onsubmit="submitWalkinModal(event)">
+                <input type="hidden" id="walkinPresetDate" value="">
+                <input type="hidden" id="walkinPresetTime" value="">
+
+                <div class="walkin-form-grid">
+                    <div class="walkin-form-group">
+                        <label for="walkinStudentName">Student Name</label>
+                        <input type="text" id="walkinStudentName" placeholder="e.g., Paolo Navarro" required>
+                    </div>
+
+                    <div class="walkin-form-group">
+                        <label for="walkinStudentId">Student ID</label>
+                        <input type="text" id="walkinStudentId" placeholder="02000349102" required>
+                    </div>
+
+                    <div class="walkin-form-group">
+                        <label for="walkinProgramYear">Program / Year</label>
+                        <input type="text" id="walkinProgramYear" placeholder="BSIT - 2nd Year" required>
+                    </div>
+
+                    <div class="walkin-form-group">
+                        <label for="walkinTopic">Topic</label>
+                        <div class="walkin-select-wrapper">
+                            <select id="walkinTopic" required>
+                                <option value="Academic Stress">Academic Stress</option>
+                                <option value="Anxiety &amp; Stress">Anxiety &amp; Stress</option>
+                                <option value="Personal / Family Concern">Personal / Family Concern</option>
+                                <option value="Career / Future Orientation">Career / Future Orientation</option>
+                                <option value="Walk-in Consultation">Walk-in Consultation</option>
+                            </select>
+                            <i class="fa-solid fa-chevron-down select-arrow"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="walkin-form-group full-width">
+                    <label for="walkinConcern">Brief Presenting Concern</label>
+                    <textarea id="walkinConcern" rows="3" placeholder="Reason for walk-in visit..." required></textarea>
+                </div>
+
+                <div class="walkin-modal-footer">
+                    <button type="button" class="btn-walkin-cancel" onclick="closeModal('walkinModal')">Cancel</button>
+                    <button type="submit" class="btn-walkin-submit">Add to Today&rsquo;s Schedule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="walkin-modal-overlay" id="rescheduleModal" role="dialog" aria-modal="true" aria-labelledby="rescheduleModalHeading">
+        <div class="walkin-modal-box">
+            <div class="walkin-modal-header">
+                <div>
+                    <h3 id="rescheduleModalHeading">Reschedule Counseling Slot</h3>
+                    <p id="rescheduleStudentSubtitle"> &bull; </p>
+                </div>
+                <button type="button" class="walkin-close-btn" aria-label="Close modal" onclick="closeModal('rescheduleModal')">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="rescheduleForm" class="walkin-modal-body" onsubmit="submitRescheduleModal(event)">
+                <input type="hidden" id="rescheduleAppointmentId" value="">
+
+                <div class="walkin-form-grid">
+                    <div class="walkin-form-group">
+                        <label for="rescheduleNewDate">New Date</label>
+                        <input type="date" id="rescheduleNewDate" required>
+                    </div>
+
+                    <div class="walkin-form-group">
+                        <label for="rescheduleNewTime">New Time</label>
+                        <div class="walkin-select-wrapper">
+                            <select id="rescheduleNewTime" required>
+                                <option value="09:00-10:00AM">09:00-10:00AM</option>
+                                <option value="10:00-11:00AM">10:00-11:00AM</option>
+                                <option value="01:00-02:00PM">01:00-02:00PM</option>
+                                <option value="02:00-03:00PM">02:00-03:00PM</option>
+                                <option value="03:00-04:00PM">03:00-04:00PM</option>
+                            </select>
+                            <i class="fa-solid fa-chevron-down select-arrow"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="walkin-form-group full-width">
+                    <label for="rescheduleNote">Counselor Note to Student</label>
+                    <textarea id="rescheduleNote" rows="3" placeholder="Optional note explaining the updated schedule..."></textarea>
+                </div>
+
+                <div class="walkin-modal-footer">
+                    <button type="button" class="btn-walkin-cancel" onclick="closeModal('rescheduleModal')">Cancel</button>
+                    <button type="submit" class="btn-walkin-submit">Update &amp; Mark Rescheduled</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script src="counselor.js"></script>
+</body>
+</html>

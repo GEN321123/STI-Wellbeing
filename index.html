@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>STI Cares</title>
-  <link rel="icon" href="images/sti%20cares.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -84,10 +83,11 @@
             </svg>
           </div>
         </div>
+      </div> 
     </section>
 
     <div class="features">
-      <div class="feature-item">
+      <div class="features container1">
         <div class="icon1">
           <i class="fa-solid fa-shield-heart"></i>
         </div>
@@ -95,10 +95,11 @@
         <div class="text1">
           <h3>Safe & Confidential</h3>
           <p>Your privacy is our priority.</p>
+          <span class="features divider1"></span>
         </div>
       </div>
 
-      <div class="feature-item">
+      <div class="features container2">
         <div class="icon2">
           <i class="fa-solid fa-user-doctor"></i>
         </div>
@@ -106,10 +107,11 @@
         <div class="text2">
           <h3>Professional</h3>
           <p>Talk to licensed counselors and mental health professionals.</p>
+          <span class="features divider2"></span>
         </div>
       </div>
 
-      <div class="feature-item">
+      <div class="features container3">
         <div class="icon3">
           <i class="fa-solid fa-hand-holding-heart"></i>
         </div>
@@ -117,10 +119,11 @@
         <div class="text3">
           <h3>Personalized Care</h3>
           <p>Support tailored to your needs.</p>
+          <span class="features divider3"></span>
         </div>
       </div>
 
-      <div class="feature-item">
+      <div class="features container4">
         <div class="icon4">
           <i class="fa-solid fa-heart-circle-plus"></i>
         </div>
@@ -128,13 +131,56 @@
         <div class="text4">
           <h3>A Healthier You</h3>
           <p>Small steps lead to big changes.</p>
+          <span class="features divider4"></span>
         </div>
       </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-config.js"></script>
-    <script src="login-modal.js"></script>
+    <div id="id01" class="modal">
+      <form class="modal-content animate" id="loginForm" method="post">
+        <div class="imgcontainer">
+          <span class="close" id="closeBtn" title="Close Modal">&times;</span>
+          <img src="images/sti cares.png" alt="STI Cares logo" class="avatar">
+        </div>
+
+        <div class="container">
+          <label for="studEmail"><b>School Email</b></label>
+          <input type="email" placeholder="Enter Microsoft Entra ID" id="studEmail" name="studEmail" required>
+
+          <label for="password"><b>Password</b></label>
+            <div class="password-wrapper">
+              <input type="password" placeholder="Enter Password" id="password" name="psw" required>
+              <span class="eye-icon" id="eye-icon">
+                <i class="fa-solid fa-eye"></i>
+              </span>
+            </div>
+            
+          <button type="submit">Login</button>
+          <label>
+            <input type="checkbox" checked="checked" name="remember"> Remember me
+          </label>
+        </div>
+
+        <div class="container" style="background-color:#f1f1f1">
+          <button type="button" class="cancelbtn" id="cancelBtn">Cancel</button>
+          <span class="psw">Forgot <a href="#">password?</a></span>
+        </div>
+      </form>
+    </div>
+
+    <div id="errorModal" class="modal">
+      <div class="modal-content animate error-box">
+        <div class="imgcontainer">
+          <span class="close" id="closeErrorBtn" title="Close Modal">&times;</span>
+        </div>
+        <div class="container error-body">
+          <div class="error-icon">⚠️</div>
+          <h2>Login Failed</h2>
+          <p>Invalid Login Credentials. Please try again.</p>
+          <button type="button" id="errorOkBtn" class="error-btn">OK</button>
+        </div>
+      </div>
+    </div>
     <script src="script.js"></script>
   </body>
 </html>

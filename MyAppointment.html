@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STI Cares - Your Appointments</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="MyAppointments.css">
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="websiteLogo">
+                <span class="logoImage">
+                    <img src="images/sti cares.png" alt="STI Cares" width="175">
+                </span>
+            </div>
+
+            <div class="logo">
+                <h3>Student Wellness Portal</h3>
+            </div>
+
+            <nav class="sidebar-nav">
+                <p class="sidebar-subtitle">Workspace</p>
+                <ul>
+                    <li>
+                        <a href="user_dashboard.html">
+                            <i class="fa-solid fa-house nav-icon"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="MyAppointment.html">
+                            <i class="fa-solid fa-calendar-check nav-icon"></i>
+                            <span>My Appointments</span>
+                        </a>
+                    </li>
+                    
+                    <li>
+                        <a href="MyJournal.html">
+                            <i class="fa-solid fa-book-bookmark nav-icon"></i>
+                            <span>My Journal</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="MyWellBeing.html">
+                            <i class="fa-solid fa-chart-simple nav-icon"></i>
+                            <span>My Well-being</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <ul>
+                    <li class="crisis-support">
+                        <a href="#" id="open-support-btn">
+                            <i class="fa-solid fa-phone-volume nav-icon"></i>
+                            <span>Contact More Support</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="StudentSettings.html">
+                            <i class="fa-solid fa-gear nav-icon"></i>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="index.html">
+                            <i class="fa-solid fa-arrow-right-from-bracket nav-icon"></i>
+                            <span>Logout</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="navbar">
+                <div class="space"></div>
+
+                <div class="navbar-right">
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-envelope"></i>
+                    </button>
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-bell"></i>
+                    </button>
+
+                    <span class="divider"></span>
+                    <div class="user-profile">
+                        <img src="images/nayeonnie.png" alt="Nayeon Lim" class="avatar">
+                        <div class="user-info">
+                            <span class="username">Nayeon Lim</span>
+                            <span class="user-role">Student</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="content">
+                <div class="welcome-banner">
+                    <div class="welcome-inner">
+                        <div class="hero-text">
+                            <div class="highlight">
+                                <span>You don't have to figure it all out alone</span>
+                            </div>
+
+                            <h1 class="welcome-text">
+                                Manage your upcoming appointments here <span class="wave">📅</span>
+                            </h1>
+
+                            <p class="description">
+                                Booking a session early helps you stay on top of stress and lets your counselor support you with strategies tailored to what you're going through.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-appointments">
+                    <div class="appt-grid">
+                        <div class="appt-card booking-form">
+                            <h3>Request a Counseling Session</h3>
+                            <p class="appt-subtitle">Scheduling time with a counselor gives you a safe, confidential space to talk things through and get personalized guidance whenever you need it.</p>
+                            
+                            <form id="tabBookingForm">
+                                <div class="form-group">
+                                    <label for="bookCounselor">Select Counselor</label>
+                                    <select id="bookCounselor" required>
+                                        <option value="Ms. Elena Reyes (RGC)">Ms. Elena Reyes (RGC)</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="bookMode">Session Mode</label>
+                                        <select id="bookMode" required>
+                                            <option value="In-person">In-person</option>
+                                            <option value="Online">Online (MS Teams)</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="bookTopic">Session Focus Topic</label>
+                                        <select id="bookTopic" required>
+                                            <option value="Academic Stress">Academic Stress</option>
+                                            <option value="Anxiety & Stress">Anxiety & Stress</option>
+                                            <option value="Personal / Family Issues">Personal / Family Issues</option>
+                                            <option value="Career / Future Orientation">Career / Future Orientation</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="bookDate">Preferred Date</label>
+                                        <input type="date" id="bookDate" required>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="bookTime">Preferred Time</label>
+                                        <select id="bookTime" required>
+                                            <option value="09:00-10:00AM">09:00-10:00AM</option>
+                                            <option value="10:00-11:00AM">10:00-11:00AM</option>
+                                            <option value="01:00-02:00PM">01:00-02:00PM</option>
+                                            <option value="02:00-03:00PM">02:00-03:00PM</option>
+                                            <option value="03:00-04:00PM">03:00-04:00PM</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="bookReason">What would you like to talk about?</label>
+                                    <textarea id="bookReason" rows="3" required placeholder="Briefly share what's on your mind..."></textarea>
+                                </div>
+
+                                <button type="submit" class="submit-session-btn">Confirm Booking</button>
+                            </form>
+                        </div>
+
+                        <div class="appt-card">
+                            <div class="appt-card-header">
+                                <h3>My Scheduled & Pending Sessions</h3>
+                                <p class="appt-subtitle">Your guidance sessions, all in one place</p>
+                            </div>
+
+                            <div id="studentAppointmentList" class="session-list">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>   
+        </div> 
+    </div>
+
+        <div id="support-modal" class="support-modal-overlay">
+        <div class="support-modal-card">
+            <div class="support-modal-header">
+                <div class="support-header-left">
+                    <div class="support-header-icon">
+                        <i class="fa-solid fa-life-ring"></i>
+                    </div>
+
+                    <div>
+                        <h3>Contact More Support</h3>
+                        <p>You are never alone — choose the level of support that feels right for you</p>
+                    </div>
+                </div>
+                <button type="button" id="close-support-btn" class="support-close-btn" title="Close">&times;</button>
+            </div>
+
+            <div class="support-modal-body">
+                <div class="support-tier-section">
+                    <span class="tier-label-red">1. IMMEDIATE 24/7 CRISIS & EMOTIONAL HELPLINES (FREE & CONFIDENTIAL)</span>
+
+                    <div class="helpline-grid">
+                        <div class="helpline-box">
+                            <span class="helpline-org">NATIONAL CENTER FOR MENTAL HEALTH</span>
+                            <div class="helpline-numbers">1553 • 0917-899-8727</div>
+                            <p class="helpline-sub">24/7 Luzon-wide toll-free mental health crisis line</p>
+
+                            <div class="helpline-btn-row">
+                                <a href="tel:1553" class="helpline-call-btn">
+                                    <i class="fa-solid fa-phone"></i> Call NCMH
+                                </a>
+                                <button type="button" class="helpline-copy-btn" data-copy="1553" title="Copy 1553">
+                                    <i class="fa-solid fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="helpline-box">
+                            <span class="helpline-org">HOPELINE PH</span>
+                            <div class="helpline-numbers">(02) 8804-4673 • 0917-558-4673</div>
+                            <p class="helpline-sub">24/7 emotional support & suicide prevention</p>
+
+                            <div class="helpline-btn-row">
+                                <a href="tel:09175584673" class="helpline-call-btn">
+                                    <i class="fa-solid fa-phone"></i> Call Hopeline
+                                </a>
+                                <button type="button" class="helpline-copy-btn" data-copy="09175584673" title="Copy 0917-558-4673">
+                                    <i class="fa-solid fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="counselor-outreach-box">
+                    <div class="outreach-top">
+                        <div class="outreach-icon">
+                            <i class="fa-solid fa-hand-holding-heart"></i>
+                        </div>
+                        <div>
+                            <h4>2. Ask an STI Counselor to Reach Out to Me</h4>
+                            <p>Too overwhelmed to pick a schedule? Send a quick signal and Ms. Elena Reyes (RGC) will message you first.</p>
+                        </div>
+                    </div>
+
+                    <form id="quickSupportForm" class="outreach-form">
+                        <input id="quickSupportNote" type="text" placeholder="Optional: Tell us briefly how we can best support you...">
+                        <button type="submit" class="outreach-submit-btn">Request Counselor Check-In</button>
+                    </form>
+                    <p id="quickSupportFeedback" class="outreach-feedback" style="display: none;"></p>
+                </div>
+
+                <div class="support-tier-section">
+                    <span class="tier-label-gray">3. ON-CAMPUS STI SUPPORT OFFICES</span>
+
+                    <div class="campus-grid">
+                        <div class="campus-box">
+                            <div class="campus-title">
+                                <i class="fa-solid fa-comments" style="color: #1e3a8a;"></i>
+                                <span>Guidance Office</span>
+                            </div>
+                            <p>3rd Floor • Mon to Fri, 8:00 AM to 5:00 PM</p>
+                        </div>
+
+                        <div class="campus-box">
+                            <div class="campus-title">
+                                <i class="fa-solid fa-kit-medical" style="color: #0d9488;"></i>
+                                <span>Campus Clinic</span>
+                            </div>
+                            <p>Near PE Area • Building C (School Nurse)</p>
+                        </div>
+
+                        <div class="campus-box">
+                            <div class="campus-title">
+                                <i class="fa-solid fa-graduation-cap" style="color: #d97706;"></i>
+                                <span>Academic Advising</span>
+                            </div>
+                            <p>Faculty Room • Program Head Consultation</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="script.js"></script> 
+</body>
+</html>
