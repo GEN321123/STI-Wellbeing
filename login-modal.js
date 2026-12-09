@@ -60,8 +60,8 @@ function injectLoginModals() {
           <span class="close" id="closeErrorBtn" title="Close Modal">&times;</span>
         </div>
         <div class="container error-body">
-          <div class="error-icon">⚠️</div>
-          <h2 id="errorTitle">Login Failed</h2>
+          <div class="error-icon" id="errorIcon">⚠️</div>
+          <h2 id="errorTitle">Incorrect Email or Password</h2>
           <p id="errorText">Invalid Student Email or Password. Please try again.</p>
           <button type="button" id="errorOkBtn" class="error-btn">OK</button>
         </div>

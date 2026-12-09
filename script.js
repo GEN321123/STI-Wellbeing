@@ -198,6 +198,17 @@ function setupDashboardChrome() {
     });
 }
 
+// "Outlook" for school emails, plain "Email" otherwise; plus a short tip for finding the message.
+function inboxName(email) {
+    const domain = (window.ALLOWED_EMAIL_DOMAIN || '').toLowerCase();
+    return domain && (email || '').toLowerCase().endsWith('@' + domain) ? 'Outlook' : 'Email';
+}
+function inboxTip(email) {
+    return inboxName(email) === 'Outlook'
+        ? " Can't find it? Check your Junk Email folder."
+        : " Can't find it? Check your spam folder.";
+}
+
 function friendlyAuthError(message = '') {
     const m = message.toLowerCase();
     if (m.includes('rate limit') || m.includes('too many') || m.includes('seconds')) return 'Too many emails were sent. Please wait a minute or two and try again.';
@@ -491,11 +502,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (modal) modal.style.display = 'none';
         if (navbar) navbar.classList.remove('hide-nav');
     }
-    function showErrorModal(title = 'Login Failed', text = 'Invalid Student Email or Password. Please try again.') {
+    function showErrorModal(title = 'Incorrect Email or Password', text = "We couldn't log you in with those details. Please check your email and password, then try again.", kind = 'error') {
         const t = document.getElementById('errorTitle');
         const p = document.getElementById('errorText');
+        const icon = document.getElementById('errorIcon');
+        const box = errorModal ? errorModal.querySelector('.error-box') : null;
         if (t) t.textContent = title;
         if (p) p.textContent = text;
+        if (icon) icon.textContent = kind === 'info' ? '📧' : '⚠️';
+        if (box) box.classList.toggle('info', kind === 'info');
         if (errorModal) errorModal.style.display = 'block';
     }
 
@@ -517,6 +532,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const emailCodeLink = document.getElementById('emailCodeLink');
     const resendLink = document.getElementById('resendCodeLink');
     let resendAvailableAt = 0;
+    let verifyMethod = 'email_code'; // 'email_code' (code only) or 'password+code'
 
     function setAuthMode(mode) {
         authMode = mode;
@@ -565,8 +581,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         resendAvailableAt = Date.now() + 60000;
         verifyType = 'email';
+        verifyMethod = 'email_code';
         setAuthMode('verify');
-        showErrorModal('Code Sent', `We sent a code to ${email}. Enter it below to log in.`);
+        showErrorModal(`Check Your ${inboxName(email)}`, `We sent a 6-digit code to ${email}. Enter it below to log in.${inboxTip(email)}`, 'info');
     });
 
     function closeErrorModal() {
@@ -578,7 +595,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!sb) return;
         const wait = Math.ceil((resendAvailableAt - Date.now()) / 1000);
         if (wait > 0) {
-            showErrorModal('Please Wait', `You can request a new code in ${wait} seconds.`);
+            showErrorModal('Please Wait', `You can ask for a new code in ${wait} seconds.`, 'info');
             return;
         }
         const email = emailInput?.value.trim();
@@ -591,7 +608,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
         resendAvailableAt = Date.now() + 60000;
-        showErrorModal('Code Sent', `We sent a new code to ${email}. Check your inbox and spam folder.`);
+        showErrorModal('New Code Sent', `We sent a new code to ${email}. It can take a minute to arrive.${inboxTip(email)}`, 'info');
     });
 
     document.getElementById('openBtn')?.addEventListener('click', openModal);
@@ -638,11 +655,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const { error } = await sb.auth.verifyOtp({ email, token, type: verifyType });
                 if (error) {
                     console.error('[Supabase] verify code:', error.message);
-                    showErrorModal('Invalid Code', 'That code is wrong or has expired. Please check it and try again.');
+                    showErrorModal('Incorrect Code', 'That code is wrong or has expired. Check it and try again, or tap "Resend code" for a new one.');
                     if (codeInput) codeInput.value = '';
                     return;
                 }
-                await logActivity(verifyType === 'signup' ? 'sign_up' : 'login', { method: 'email_code' });
+                await logActivity(verifyType === 'signup' ? 'sign_up' : 'login', { method: verifyType === 'signup' ? 'email_code' : verifyMethod });
                 clearCache();
                 window.location.href = 'user_dashboard.html';
                 return;
@@ -675,7 +692,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
                 // With email confirmation on, Supabase hides "already registered" by returning a user with no identities.
                 if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-                    showErrorModal('Already Registered', 'That email already has an account. Please log in instead.');
+                    showErrorModal('Account Already Exists', 'That email already has an account. Please log in instead.');
                     setAuthMode('login');
                     return;
                 }
@@ -690,7 +707,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     setAuthMode('verify');
                     if (passwordInput) passwordInput.value = '';
                     if (confirmInput) confirmInput.value = '';
-                    showErrorModal('Check Your Email', `We sent a verification code to ${email}. Enter it below to finish creating your account.`);
+                    showErrorModal(`Check Your ${inboxName(email)}`, `Almost there! We sent a 6-digit code to ${email}. Enter it below to finish creating your account.${inboxTip(email)}`, 'info');
                 }
                 return;
             }
@@ -701,9 +718,20 @@ document.addEventListener('DOMContentLoaded', async () => {
                 showErrorModal();
                 if (passwordInput) passwordInput.value = '';
             } else {
-                await logActivity('login', { method: 'password' });
-                clearCache();
-                window.location.href = 'user_dashboard.html';
+                // Password is correct. Drop this password-only session, then require the emailed code.
+                await sb.auth.signOut({ scope: 'local' });
+                const { error: codeError } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+                if (codeError) {
+                    console.error('[Supabase] send login code:', codeError.message);
+                    showErrorModal('Could Not Send Code', friendlyAuthError(codeError.message));
+                    return;
+                }
+                resendAvailableAt = Date.now() + 60000;
+                verifyType = 'email';
+                verifyMethod = 'password+code';
+                if (passwordInput) passwordInput.value = '';
+                setAuthMode('verify');
+                showErrorModal(`Check Your ${inboxName(email)}`, `Password accepted! We sent a 6-digit code to ${email}. Enter it below to finish logging in.${inboxTip(email)}`, 'info');
             }
         }
     }

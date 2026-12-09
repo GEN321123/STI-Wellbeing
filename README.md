@@ -46,6 +46,12 @@ In Supabase → **Table Editor**: `mood_history`, `appointments`, `tasks`, `prof
 Sign-up accepts only `@ortigas-cainta.sti.edu.ph` emails (change the domain in `supabase-config.js`
 and in `database/05-school-email-only.sql`). Students get a 6-digit code by email to verify it.
 
+## Login security
+
+Every login needs the password **and** a 6-digit code emailed to the student's school email.
+Note: this check is enforced by the website. Supabase itself has no built-in password + email-code rule,
+so someone with technical skills who knows a password could talk to Supabase directly.
+
 ## Still to do
 
 - Password reset
