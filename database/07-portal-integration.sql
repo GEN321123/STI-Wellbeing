@@ -2,6 +2,10 @@
 -- Private counseling notes are separated from student-visible replies.
 -- Defensive role bootstrap for the case where migration 06 did not persist its role DDL.
 alter table public.profiles add column if not exists role text not null default 'student';
+alter table public.profiles
+  add column if not exists student_id text,
+  add column if not exists program text,
+  add column if not exists settings jsonb not null default '{}'::jsonb;
 do $$ begin
   if not exists(select 1 from pg_constraint where conname='profiles_role_check' and conrelid='public.profiles'::regclass) then
     alter table public.profiles add constraint profiles_role_check check (role in ('student','counselor'));
@@ -12,6 +16,36 @@ returns boolean language sql stable security definer set search_path=public as $
   select exists (select 1 from public.profiles where id=auth.uid() and role='counselor');
 $$;
 grant execute on function public.is_counselor() to authenticated;
+
+-- Ensure the shared appointment/profile schema expected by both portals exists.
+alter table public.appointments
+  add column if not exists mode text default 'In-person',
+  add column if not exists reason text,
+  add column if not exists status text not null default 'Pending Review',
+  add column if not exists counselor_note text,
+  add column if not exists rescheduled boolean not null default false;
+update public.appointments set status='Confirmed' where confirmed and status='Pending Review';
+
+alter table public.profiles enable row level security;
+drop policy if exists counselors_read_profiles on public.profiles;
+drop policy if exists "counselors read profiles" on public.profiles;
+create policy "counselors read profiles" on public.profiles for select to authenticated using(public.is_counselor());
+revoke insert,update on public.profiles from authenticated;
+grant insert(id,full_name) on public.profiles to authenticated;
+grant update(full_name,student_id,program,settings,updated_at) on public.profiles to authenticated;
+
+alter table public.appointments enable row level security;
+drop policy if exists "own rows" on public.appointments;
+drop policy if exists "students read own appointments" on public.appointments;
+drop policy if exists "students insert own appointments" on public.appointments;
+drop policy if exists "students delete own appointments" on public.appointments;
+drop policy if exists "counselors read appointments" on public.appointments;
+drop policy if exists "counselors update appointments" on public.appointments;
+create policy "students read own appointments" on public.appointments for select to authenticated using(auth.uid()=user_id);
+create policy "students insert own appointments" on public.appointments for insert to authenticated with check(auth.uid()=user_id and status='Pending Review');
+create policy "counselors read appointments" on public.appointments for select to authenticated using(public.is_counselor());
+create policy "counselors update appointments" on public.appointments for update to authenticated using(public.is_counselor()) with check(public.is_counselor());
+grant insert,update,delete on public.appointments to authenticated;
 
 create table if not exists public.student_concerns (
   id bigint generated always as identity primary key,
