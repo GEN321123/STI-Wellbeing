@@ -28,3 +28,6 @@ if (window.supabase) {
     window.sbClient = null; // script.js shows a friendly message
     console.error('The Supabase library could not be loaded (check the internet connection).');
 }
+
+// Only students with this email domain may sign up (also enforced in the database: database/05-school-email-only.sql)
+window.ALLOWED_EMAIL_DOMAIN = 'ortigas-cainta.sti.edu.ph';

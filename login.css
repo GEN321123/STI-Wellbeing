@@ -188,6 +188,7 @@ img.avatar, img.logo {
 }
 
 .error-body p {
+  white-space: pre-line;   /* lets the example sit on its own line */
   margin: 0 0 20px 0;
   font-size: 0.95rem;
   color: #555;
@@ -207,4 +208,15 @@ img.avatar, img.logo {
 
 .error-btn:hover {
   background-color: #b71c1c;
+}
+
+/* "Check your Outlook" style messages are blue instead of red */
+.error-box.info .error-body h2 { color: #1d61e7; }
+.modal .error-box.info .error-btn { background-color: #1d61e7; }
+.modal .error-box.info .error-btn:hover { background-color: #164fc0; }
+
+@media screen and (max-width: 480px) {
+  .modal-content { width: 92%; margin: 8% auto; }
+  .modal span.psw { display: block; float: none; text-align: left; padding-top: 12px; }
+  .modal .cancelbtn { width: 100%; }
 }
