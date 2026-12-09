@@ -1,16 +1,14 @@
 <!DOCTYPE html>
-<html lang="en" class="app-loading">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome to your dashboard</title>
+    <title>STI Cares - Home</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="userdashboard.css">
-    <link rel="stylesheet" href="dashboard-extras.css">
-    <link rel="icon" href="images/sti%20cares.png">
 
 </head>
 <body>
@@ -27,6 +25,7 @@
             </div>
 
             <nav class="sidebar-nav">
+                <p class="sidebar-subtitle">Workspace</p>
                 <ul>
                     <li>
                         <a href="user_dashboard.html">
@@ -36,14 +35,14 @@
                     </li>
 
                     <li>
-                        <a href="#">
+                        <a href="MyAppointment.html">
                             <i class="fa-solid fa-calendar-check nav-icon"></i>
                             <span>My Appointments</span>
                         </a>
                     </li>
                     
                     <li>
-                        <a href="#">
+                        <a href="MyJournal.html">
                             <i class="fa-solid fa-book-bookmark nav-icon"></i>
                             <span>My Journal</span>
                         </a>
@@ -55,27 +54,20 @@
                             <span>My Well-being</span>
                         </a>
                     </li>
-
-                    <li>
-                        <a href="#">
-                            <i class="fa-solid fa-folder-open nav-icon"></i>
-                            <span>Resource Library</span>
-                        </a>
-                    </li>
                 </ul>
             </nav>
 
             <div class="sidebar-footer">
                 <ul>
                     <li class="crisis-support">
-                        <a href="getsupport.html" target="_blank" rel="noopener">
+                        <a href="#" id="open-support-btn">
                             <i class="fa-solid fa-phone-volume nav-icon"></i>
                             <span>Contact More Support</span>
                         </a>
                     </li>
 
                     <li>
-                        <a href="#">
+                        <a href="StudentSettings.html">
                             <i class="fa-solid fa-gear nav-icon"></i>
                             <span>Settings</span>
                         </a>
@@ -93,23 +85,46 @@
 
         <div class="main-wrapper">
             <header class="navbar">
-                <button class="icon-btn">
-                    <i class="fa-solid fa-bars"></i>
-                </button>
+                <div class="space"></div>
 
                 <div class="navbar-right">
-                    <button class="icon-btn">
-                        <i class="fa-regular fa-envelope"></i>
-                    </button>
-                    <button class="icon-btn">
-                        <i class="fa-regular fa-bell"></i>
-                    </button>
+                    <div class="icon-btn-container" style="position: relative;">
+                        <button id="msgIconBtn" class="icon-btn" title="Messages" style="position: relative;">
+                            <i class="fa-regular fa-envelope"></i>
+                            <span id="msgBadge" class="notif-badge" style="display:none;">0</span>
+                        </button>
+                        <div id="msgDropdown" class="header-dropdown" style="display:none;">
+                            <div class="dropdown-header">
+                                <span>Messages</span>
+                                <button id="openComposeBtn" class="mini-link-btn">+ New Message</button>
+                            </div>
+                            <div id="msgListContainer" class="dropdown-body">
+                                <p class="empty-dropdown">No messages yet.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="icon-btn-container" style="position: relative;">
+                        <button id="notifIconBtn" class="icon-btn" title="Notifications" style="position: relative;">
+                            <i class="fa-regular fa-bell"></i>
+                            <span id="notifBadge" class="notif-badge" style="display:none;">0</span>
+                        </button>
+                        <div id="notifDropdown" class="header-dropdown" style="display:none;">
+                            <div class="dropdown-header">
+                                <span>Notifications</span>
+                                <button id="markAllReadBtn" class="mini-link-btn">Mark all read</button>
+                            </div>
+                            <div id="notifListContainer" class="dropdown-body">
+                                <p class="empty-dropdown">No new notifications.</p>
+                            </div>
+                        </div>
+                    </div>
 
                     <span class="divider"></span>
-                    <div class="user-profile" id="userProfile" title="Edit your profile">
-                        <div class="avatar-initials" id="userAvatar">S</div>
+                    <div class="user-profile">
+                        <img src="images/nayeonnie.png" alt="Nayeon Lim" class="avatar">
                         <div class="user-info">
-                            <span class="username" id="userName">Student</span>
+                            <span class="username">Nayeon Lim</span>
                             <span class="user-role">Student</span>
                         </div>
                     </div>
@@ -126,7 +141,7 @@
                             </div>
 
                             <h1 class="welcome-text">
-                                Welcome back, <span id="welcomeName">there</span>! <span class="wave">👋</span>
+                                Welcome back, Nayeon! <span class="wave">👋</span>
                             </h1>
 
                             <p class="description">
@@ -198,7 +213,7 @@
                         </div>
                     </div>
 
-                    <div class="session-card sessions-card">
+                    <div class="session-card">
                         <div>
                             <div class="title">
                                 <h2>
@@ -232,9 +247,9 @@
                         </div>
 
                         <button>
+                            <a href="MyAppointment.html"></a>
                             <span>View All Sessions</span>
                             <i class="fa-solid fa-chevron-right text-[10px]"></i>
-                            <a href=""></a>
                         </button>
                     </div>
                     
@@ -271,7 +286,7 @@
                         </div>
                     </div>
 
-                    <div class="session-card todo-panel">
+                    <div class="session-card">
                         <div>
                             <div class="title">
                                 <h2>
@@ -289,26 +304,6 @@
                         </div>
 
                         <ul id="todo-list" class="todo-list"></ul>
-                    </div>
-
-                    <div class="session-card resources-card">
-                        <div>
-                            <div class="title">
-                                <h2>
-                                    <span class="list">
-                                        <i class="fa-solid fa-book-open"></i>
-                                    </span>
-                                    Resources
-                                </h2>
-                            </div>
-                            <p class="sub">Support and self-help, one tap away</p>
-                        </div>
-
-                        <ul class="resource-list">
-                            <li><a href="getsupport.html"><i class="fa-solid fa-hand-holding-heart"></i><span>Get support</span><i class="fa-solid fa-chevron-right"></i></a></li>
-                            <li><a href="learnmore.html"><i class="fa-solid fa-circle-info"></i><span>About STI Cares</span><i class="fa-solid fa-chevron-right"></i></a></li>
-                            <li><a href="faqs.html"><i class="fa-solid fa-circle-question"></i><span>FAQs</span><i class="fa-solid fa-chevron-right"></i></a></li>
-                        </ul>
                     </div>
                 </div>
             </main>
@@ -329,9 +324,15 @@
                 <div class="form-group">
                     <label for="counselor-select">Select Counselor</label>
                     <select id="counselor-select" required>
-                        <option value="Ms. Kristine Rose G. Cruz, RGC">Ms. Kristine Rose G. Cruz, RGC (Guidance Counselor)</option>
-                        <option value="Ms. Laiza A. Parafina, RPm">Ms. Laiza A. Parafina, RPm (Guidance Associate)</option>
-                        <option value="Ms. Elijah Ryan A. Espejo, RPm">Ms. Elijah Ryan A. Espejo, RPm (Guidance Associate)</option>
+                        <option value="Ms. Elena Reyes (RGC)">Ms. Elena Reyes (RGC)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="mode-select">Session Mode</label>
+                    <select id="mode-select" required>
+                        <option value="In-person">In-person</option>
+                        <option value="Online">Online (MS Teams)</option>
                     </select>
                 </div>
 
@@ -395,6 +396,7 @@
         </div>
     </div>
     
+
     <div id="pending-tasks-modal" class="modal-overlay">
         <div class="modal-card pending-modal-card">
             <div class="modal-header">
@@ -413,8 +415,131 @@
             <ul id="pending-tasks-list" class="pending-tasks-list"></ul>
         </div>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-config.js"></script>
+
+    <div id="support-modal" class="support-modal-overlay">
+        <div class="support-modal-card">
+            <div class="support-modal-header">
+                <div class="support-header-left">
+                    <div class="support-header-icon">
+                        <i class="fa-solid fa-life-ring"></i>
+                    </div>
+
+                    <div>
+                        <h3>Contact More Support</h3>
+                        <p>You are never alone — choose the level of support that feels right for you</p>
+                    </div>
+                </div>
+                <button type="button" id="close-support-btn" class="support-close-btn" title="Close">&times;</button>
+            </div>
+
+            <div class="support-modal-body">
+                <div class="support-tier-section">
+                    <span class="tier-label-red">1. IMMEDIATE 24/7 CRISIS & EMOTIONAL HELPLINES (FREE & CONFIDENTIAL)</span>
+
+                    <div class="helpline-grid">
+                        <div class="helpline-box">
+                            <span class="helpline-org">NATIONAL CENTER FOR MENTAL HEALTH</span>
+                            <div class="helpline-numbers">1553 • 0917-899-8727</div>
+                            <p class="helpline-sub">24/7 Luzon-wide toll-free mental health crisis line</p>
+
+                            <div class="helpline-btn-row">
+                                <a href="tel:1553" class="helpline-call-btn">
+                                    <i class="fa-solid fa-phone"></i> Call NCMH
+                                </a>
+                                <button type="button" class="helpline-copy-btn" data-copy="1553" title="Copy 1553">
+                                    <i class="fa-solid fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="helpline-box">
+                            <span class="helpline-org">HOPELINE PH</span>
+                            <div class="helpline-numbers">(02) 8804-4673 • 0917-558-4673</div>
+                            <p class="helpline-sub">24/7 emotional support & suicide prevention</p>
+
+                            <div class="helpline-btn-row">
+                                <a href="tel:09175584673" class="helpline-call-btn">
+                                    <i class="fa-solid fa-phone"></i> Call Hopeline
+                                </a>
+                                <button type="button" class="helpline-copy-btn" data-copy="09175584673" title="Copy 0917-558-4673">
+                                    <i class="fa-solid fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="counselor-outreach-box">
+                    <div class="outreach-top">
+                        <div class="outreach-icon">
+                            <i class="fa-solid fa-hand-holding-heart"></i>
+                        </div>
+                        <div>
+                            <h4>2. Ask an STI Counselor to Reach Out to Me</h4>
+                            <p>Too overwhelmed to pick a schedule? Send a quick signal and Ms. Elena Reyes (RGC) will message you first.</p>
+                        </div>
+                    </div>
+
+                    <form id="quickSupportForm" class="outreach-form">
+                        <input id="quickSupportNote" type="text" placeholder="Optional: Tell us briefly how we can best support you...">
+                        <button type="submit" class="outreach-submit-btn">Request Counselor Check-In</button>
+                    </form>
+                    <p id="quickSupportFeedback" class="outreach-feedback" style="display: none;"></p>
+                </div>
+
+                <div class="support-tier-section">
+                    <span class="tier-label-gray">3. ON-CAMPUS STI SUPPORT OFFICES</span>
+
+                    <div class="campus-grid">
+                        <div class="campus-box">
+                            <div class="campus-title">
+                                <i class="fa-solid fa-comments" style="color: #1e3a8a;"></i>
+                                <span>Guidance Office</span>
+                            </div>
+                            <p>3rd Floor • Mon to Fri, 8:00 AM to 5:00 PM</p>
+                        </div>
+
+                        <div class="campus-box">
+                            <div class="campus-title">
+                                <i class="fa-solid fa-kit-medical" style="color: #0d9488;"></i>
+                                <span>Campus Clinic</span>
+                            </div>
+                            <p>Near PE Area • Building C (School Nurse)</p>
+                        </div>
+
+                        <div class="campus-box">
+                            <div class="campus-title">
+                                <i class="fa-solid fa-graduation-cap" style="color: #d97706;"></i>
+                                <span>Academic Advising</span>
+                            </div>
+                            <p>Faculty Room • Program Head Consultation</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="composeMsgModal" class="modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); align-items:center; justify-content:center; z-index:9999;">
+        <div class="modal-box" style="background:#fff; padding:24px; border-radius:14px; width:90%; max-width:440px; box-shadow:0 20px 40px rgba(0,0,0,0.15);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="margin:0; color:#1e3a8a;">Reply Message</h3>
+            <button type="button" id="closeComposeModal" style="background:none; border:none; font-size:1.3rem; cursor:pointer; color:#64748b;">&times;</button>
+            </div>
+            <form id="sendMessageForm">
+            <label style="font-size:0.85rem; font-weight:600; color:#334155;">To:</label>
+            <input type="text" id="msgRecipient" readonly style="width:100%; padding:8px 10px; margin:6px 0 12px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc; box-sizing:border-box;" />
+            
+            <label style="font-size:0.85rem; font-weight:600; color:#334155;">Message:</label>
+            <textarea id="msgContentInput" rows="4" required placeholder="Type your reply here..." style="width:100%; padding:10px; margin:6px 0 14px; border:1px solid #cbd5e1; border-radius:8px; font-family:inherit; box-sizing:border-box;"></textarea>
+            
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button type="button" id="cancelComposeBtn" style="padding:8px 14px; border:1px solid #cbd5e1; background:#fff; border-radius:8px; cursor:pointer;">Cancel</button>
+                <button type="submit" style="background:#1e3a8a; color:#fff; border:none; padding:8px 16px; border-radius:8px; cursor:pointer; font-weight:600;">Send Reply</button>
+            </div>
+            </form>
+        </div>
+    </div>
     <script src="script.js"></script>
 </body>
 </html>

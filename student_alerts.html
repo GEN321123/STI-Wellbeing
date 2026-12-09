@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STI Cares - Student Alerts</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="student_alerts.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="websiteLogo">
+                <span class="logoImage">
+                    <img src="images/sti cares.png" alt="STI Cares" width="175">
+                </span>
+            </div>
+
+            <div class="logo">
+                <h3>Guidance Counselor Portal</h3>
+            </div>
+
+            <nav class="sidebar-nav">
+                <p class="sidebar-subtitle">Workspace</p>
+                <ul>
+                    <li>
+                        <a href="counselor_dashboard.html">
+                            <i class="fa-solid fa-house nav-icon"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="counselor_appointments.html">
+                            <i class="fa-solid fa-calendar-check nav-icon"></i>
+                            <span>Appointments</span>
+                        </a>
+                    </li>
+                    
+                    <li>
+                        <a href="student_alerts.html">
+                            <i class="fa-solid fa-heart-pulse w-4 nav-icon"></i>
+                            <span>Student Alerts</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="referral_logbook.html">
+                            <span class="nav-icon"><i class="fa-solid fa-book-medical"></i></span>
+                            <span>Referral Logbook</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <ul>
+                    <li>
+                        <a href="#">
+                            <i class="fa-solid fa-gear nav-icon"></i>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="index.html">
+                            <i class="fa-solid fa-arrow-right-from-bracket nav-icon"></i>
+                            <span>Logout</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="navbar">
+                <div class="space"></div>
+
+                <div class="navbar-right">
+                    <button type="button" class="icon-btn" title="Emergency & Crisis Directory" onclick="openModal('crisisDirectoryModal')">
+                        <i class="fa-solid fa-phone-volume"></i>
+                    </button>
+                    <button type="button" class="icon-btn">
+                        <i class="fa-regular fa-bell"></i>
+                    </button>
+
+                    <span class="divider"></span>
+                    <div class="user-profile">
+                        <img src="/images/3bc4d9f7c42278000c3316b651e1eae0.jpg" alt="Elena Reyes" class="avatar">
+                        <div class="user-info">
+                            <span class="username">Ms. Elena Reyes, RGC.</span>
+                            <span class="user-role">Guidance Counselor</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="content">
+                <div class="welcome-banner">
+                    <div class="welcome-inner">
+                        <div class="hero-text">
+                            <div class="highlight">
+                                <span>Student Care &amp; Outreach</span>
+                            </div>
+
+                            <h1 class="welcome-text">
+                                Well-Being Watchlist <span class="wave">🌿</span>
+                            </h1>
+
+                            <p class="description">
+                                Spot early signs when a student needs a listening ear and connect them with compassionate guidance at the right moment.
+                            </p>
+
+                            <div class="buttons-placeholder">
+                                <button type="button" class="btn-crisis-directory" onclick="openModal('crisisDirectoryModal')">
+                                    <i class="fa-solid fa-phone-volume"></i>
+                                    <span>Crisis Hotlines</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <section class="wellbeing-alerts-section" id="wellbeingAlertsSection">
+                    <div class="alerts-header">
+                        <div>
+                            <div class="alerts-title-row">
+                                <span class="alerts-dot"></span>
+                                <h3>Priority Student Well-Being Alerts</h3>
+                            </div>
+                            <p class="alerts-subtitle">Students flagged for consecutive low mood check-ins (1/5 to 2/5) or clinical referral thresholds</p>
+                        </div>
+                    </div>
+
+                    <div class="alerts-grid">
+                        <div class="alert-card escalation">
+                            <div class="alert-card-top">
+                                <div class="alert-student-meta">
+                                    <div class="alert-name-row">
+                                        <span class="alert-student-name">Jon Rnell Kobe Cruz</span>
+                                        <span class="alert-student-id">2026-10482</span>
+                                        <span class="badge-escalation">
+                                            <i class="fa-solid fa-triangle-exclamation"></i>
+                                            Escalation Recommended
+                                        </span>
+                                    </div>
+                                    <p class="alert-program-info">BSCS - 2nd Year • 3+ sessions with persistent low mood (1/5)</p>
+                                </div>
+
+                                <div class="mood-score-pills">
+                                    <span class="score-pill">2/5</span>
+                                    <span class="score-pill">1/5</span>
+                                    <span class="score-pill">1/5</span>
+                                    <span class="score-pill">1/5</span>
+                                </div>
+                            </div>
+
+                            <div class="alert-quote-box">
+                                “Still feeling completely drained and overwhelmed even after our weekly sessions.”
+                            </div>
+
+                            <div class="alert-card-footer">
+                                <span class="footer-status escalation">
+                                    <i class="fa-solid fa-hospital-user"></i>
+                                    3 sessions completed • Clinical referral advised
+                                </span>
+
+                                <div class="alert-card-buttons">
+                                    <button type="button" class="btn-call-refer" onclick="openReferralModal('Jon Rnell Kobe Cruz', '2026-10482', 'BSCS - 2nd Year')">
+                                        <i class="fa-solid fa-phone"></i>
+                                        <span>Call / Refer</span>
+                                    </button>
+                                    <button type="button" class="btn-reschedule-checkin" onclick="openScheduleModal('Jon Rnell Kobe Cruz', '2026-10482', 'Reschedule Check-in')">
+                                        Reschedule Check-in
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert-card outreach">
+                            <div class="alert-card-top">
+                                <div class="alert-student-meta">
+                                    <div class="alert-name-row">
+                                        <span class="alert-student-name">Christian Jorge Brusola</span>
+                                        <span class="alert-student-id">02000319402</span>
+                                    </div>
+                                    <p class="alert-program-info">BSBA - 2nd Year • 3 consecutive low logs</p>
+                                </div>
+
+                                <div class="mood-score-pills">
+                                    <span class="score-pill">2/5</span>
+                                    <span class="score-pill">1/5</span>
+                                    <span class="score-pill">1/5</span>
+                                </div>
+                            </div>
+
+                            <div class="alert-quote-box">
+                                “Feeling overwhelmed and trouble sleeping before accounting midterms.”
+                            </div>
+
+                            <div class="alert-card-footer">
+                                <span class="footer-status outreach">
+                                    <i class="fa-solid fa-circle-exclamation"></i>
+                                    Needs Outreach
+                                </span>
+
+                                <div class="alert-card-buttons">
+                                    <button type="button" class="btn-schedule-checkin" onclick="openScheduleModal('Christian Jorge Brusola', '02000319402', 'Schedule Check-in')">
+                                        Schedule Check-in
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert-card outreach">
+                            <div class="alert-card-top">
+                                <div class="alert-student-meta">
+                                    <div class="alert-name-row">
+                                        <span class="alert-student-name">Rephael Barlaan</span>
+                                        <span class="alert-student-id">02000330188</span>
+                                    </div>
+                                    <p class="alert-program-info">BSTM - 1st Year • 3 consecutive low logs</p>
+                                </div>
+
+                                <div class="mood-score-pills">
+                                    <span class="score-pill">2/5</span>
+                                    <span class="score-pill">2/5</span>
+                                    <span class="score-pill">1/5</span>
+                                </div>
+                            </div>
+
+                            <div class="alert-quote-box">
+                                “Homesick and having a hard time connecting with new blockmates.”
+                            </div>
+
+                            <div class="alert-card-footer">
+                                <span class="footer-status outreach">
+                                    <i class="fa-solid fa-circle-exclamation"></i>
+                                    Needs Outreach
+                                </span>
+
+                                <div class="alert-card-buttons">
+                                    <button type="button" class="btn-schedule-checkin" onclick="openScheduleModal('Rephael Barlaan', '02000330188', 'Schedule Check-in')">
+                                        Schedule Check-in
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alerts-grid" id="alertsGrid"></div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <div class="cares-modal-overlay" id="crisisDirectoryModal" role="dialog" aria-modal="true" aria-labelledby="crisisModalHeading">
+        <div class="cares-modal-box">
+            <div class="cares-modal-header">
+                <div class="modal-title-group">
+                    <span class="modal-icon-badge rose"><i class="fa-solid fa-phone-volume"></i></span>
+                    <div>
+                        <h4 id="crisisModalHeading">Emergency &amp; Crisis Referral Directory</h4>
+                        <p>24/7 clinical escalation hotlines &amp; campus response contacts</p>
+                    </div>
+                </div>
+                <button type="button" class="modal-close-btn" aria-label="Close modal" onclick="closeModal('crisisDirectoryModal')">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="cares-modal-body">
+                <div class="hotline-list">
+                    <div class="hotline-item">
+                        <div>
+                            <span class="hotline-tag">24/7 National Crisis Line</span>
+                            <h5>NCMH Crisis Hotline (DOH)</h5>
+                            <p>National Center for Mental Health &mdash; Immediate psychiatric &amp; crisis support</p>
+                        </div>
+                        <div class="hotline-numbers">
+                            <strong>1553 (Landline)</strong>
+                            <span>0917-899-8727 / 0966-351-4518</span>
+                        </div>
+                    </div>
+
+                    <div class="hotline-item">
+                        <div>
+                            <span class="hotline-tag">Emotional Support</span>
+                            <h5>Hopeline Philippines (Natasha Goulbourn Foundation)</h5>
+                            <p>24/7 confidential suicide prevention &amp; emotional crisis intervention</p>
+                        </div>
+                        <div class="hotline-numbers">
+                            <strong>(02) 8804-4673</strong>
+                            <span>0917-558-4673 / 2919 (Globe/TM)</span>
+                        </div>
+                    </div>
+
+                    <div class="hotline-item">
+                        <div>
+                            <span class="hotline-tag">Campus Escalation</span>
+                            <h5>STI Guidance &amp; Student Affairs Office</h5>
+                            <p>Campus Guidance Counselor Notification Desk (3rd Floor)</p>
+                        </div>
+                        <div class="hotline-numbers">
+                            <strong>Local Ext. 204 / 108</strong>
+                            <span>guidance@sti.edu.ph</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cares-modal-footer">
+                <button type="button" class="btn-modal-secondary" onclick="closeModal('crisisDirectoryModal')">Close Directory</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="cares-modal-overlay" id="referralModal" role="dialog" aria-modal="true" aria-labelledby="referralModalHeading">
+        <div class="cares-modal-box">
+            <div class="cares-modal-header">
+                <div class="modal-title-group">
+                    <span class="modal-icon-badge maroon"><i class="fa-solid fa-hospital-user"></i></span>
+                    <div>
+                        <h4 id="referralModalHeading">Clinical Escalation &amp; Referral Slip</h4>
+                        <p id="referralStudentSubtitle">Jon Rnell Kobe Cruz &bull; 2026-10482 (BSCS - 2nd Year)</p>
+                    </div>
+                </div>
+                <button type="button" class="modal-close-btn" aria-label="Close modal" onclick="closeModal('referralModal')">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="referralForm" class="cares-modal-body" onsubmit="submitReferral(event)">
+                <input type="hidden" id="referralStudentName" value="Jon Rnell Kobe Cruz">
+                <input type="hidden" id="referralStudentId" value="2026-10482">
+                <input type="hidden" id="referralProgram" value="BSCS - 2nd Year">
+
+                <div class="guardian-callout">
+                    <div>
+                        <span class="callout-label">Registered Emergency Contact</span>
+                        <strong id="guardianNameDisplay">Mrs. Maricel Cruz (Mother) &mdash; 0917-442-8891</strong>
+                    </div>
+                    <a id="guardianCallLink" href="tel:09174428891" class="btn-call-now">
+                        <i class="fa-solid fa-phone"></i> Call Now
+                    </a>
+                </div>
+
+                <div class="form-group">
+                    <label for="referralFacility">External Clinical Facility / Specialist</label>
+                    <select id="referralFacility" required>
+                            <option value="National Center for Mental Health (NCMH) — Outpatient Psychiatric Unit">National Center for Mental Health (NCMH) — Outpatient Psychiatric Unit</option>
+                            <option value="The Medical City Ortigas — Center for Behavioral Health">The Medical City Ortigas — Center for Behavioral Health</option>
+                            <option value="Rizal Provincial Hospital System (Taytay) — Psychiatry & Mental Health">Rizal Provincial Hospital System (Taytay) — Psychiatry & Mental Health</option>
+                            <option value="Ateneo Bulatao Center — Clinical Psychological Assessment">Ateneo Bulatao Center — Clinical Psychological Assessment</option>
+                            <option value="In-Touch Community Services — Licensed Clinical Psychologist">In-Touch Community Services — Licensed Clinical Psychologist</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="referralUrgency">Urgency &amp; Action Taken</label>
+                    <select id="referralUrgency" required>
+                        <option value="Priority Clinical Referral (Within 48 Hours)">Priority Clinical Referral (Within 48 Hours)</option>
+                        <option value="Immediate Guardian Call + Same-Day Escalation">Immediate Guardian Call + Same-Day Escalation</option>
+                        <option value="Parent/Guardian Consultation Scheduled">Parent/Guardian Consultation Scheduled</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="referralNotes">Confidential Counselor Summary</label>
+                    <textarea id="referralNotes" rows="3" placeholder="Document session observations, mood trend (1/5), and guardian outreach status..." required></textarea>
+                </div>
+
+                <div class="cares-modal-footer">
+                    <button type="button" class="btn-modal-secondary" onclick="closeModal('referralModal')">Cancel</button>
+                    <button type="submit" class="btn-modal-maroon">
+                        <i class="fa-solid fa-file-medical"></i> Log Clinical Referral
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="cares-modal-overlay" id="scheduleCheckinModal" role="dialog" aria-modal="true" aria-labelledby="scheduleModalTitle">
+        <div class="cares-modal-box">
+            <div class="cares-modal-header">
+                <div class="modal-title-group">
+                    <span class="modal-icon-badge rose"><i class="fa-solid fa-calendar-plus"></i></span>
+                    <div>
+                        <h4 id="scheduleModalTitle">Schedule Check-in</h4>
+                        <p id="scheduleStudentSubtitle">Christian Jorge Brusola &bull; 02000319402</p>
+                    </div>
+                </div>
+                <button type="button" class="modal-close-btn" aria-label="Close modal" onclick="closeModal('scheduleCheckinModal')">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="scheduleCheckinForm" class="cares-modal-body" onsubmit="submitCheckinSchedule(event)">
+                <input type="hidden" id="checkinStudentName" value="Christian Jorge Brusola">
+                <input type="hidden" id="checkinStudentId" value="02000319402">
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="checkinDate">Check-in Date</label>
+                        <input type="date" id="checkinDate" value="2026-12-09" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="checkinTime">Time Slot</label>
+                        <select id="checkinTime" required>
+                            <option value="09:00-10:00AM">09:00-10:00AM</option>
+                            <option value="10:00-11:00AM">10:00-11:00AM</option>
+                            <option value="01:00-02:00PM">01:00-02:00PM</option>
+                            <option value="02:00-03:00PM">02:00-03:00PM</option>
+                            <option value="03:00-04:00PM">03:00-04:00PM</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="checkinMode">Session Mode</label>
+                    <select id="checkinMode" required>
+                        <option value="In-person">In-person (Guidance Rm. 3rd Floor)</option>
+                        <option value="Online">Online (MS Teams)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="checkinMessage">Outreach Invite Message to Student</label>
+                    <textarea id="checkinMessage" rows="2" required>Hi! Checking in on you&mdash;let's have a quick, supportive 1-on-1 chat at the Guidance Office.</textarea>
+                </div>
+
+                <div class="cares-modal-footer">
+                    <button type="button" class="btn-modal-secondary" onclick="closeModal('scheduleCheckinModal')">Cancel</button>
+                    <button type="submit" class="btn-modal-rose">
+                        <i class="fa-solid fa-paper-plane"></i> Confirm &amp; Add to Schedule
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script src="counselor.js"></script>
+</body>
+</html>

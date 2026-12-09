@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STI Cares - Settings</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="StudentSettings.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="websiteLogo">
+                <span class="logoImage">
+                    <img src="images/sti cares.png" alt="STI Cares" width="175">
+                </span>
+            </div>
+
+            <div class="logo">
+                <h3>Student Wellness Portal</h3>
+            </div>
+
+            <nav class="sidebar-nav">
+                <p class="sidebar-subtitle">Workspace</p>
+                <ul>
+                    <li>
+                        <a href="user_dashboard.html">
+                            <i class="fa-solid fa-house nav-icon"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="MyAppointment.html">
+                            <i class="fa-solid fa-calendar-check nav-icon"></i>
+                            <span>My Appointments</span>
+                        </a>
+                    </li>
+                    
+                    <li>
+                        <a href="MyJournal.html">
+                            <i class="fa-solid fa-book-bookmark nav-icon"></i>
+                            <span>My Journal</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="MyWellBeing.html">
+                            <i class="fa-solid fa-chart-simple nav-icon"></i>
+                            <span>My Well-being</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <ul>
+                    <li class="crisis-support">
+                        <a href="#" id="open-support-btn">
+                            <i class="fa-solid fa-phone-volume nav-icon"></i>
+                            <span>Contact More Support</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="StudentSettings.html">
+                            <i class="fa-solid fa-gear nav-icon"></i>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="index.html">
+                            <i class="fa-solid fa-arrow-right-from-bracket nav-icon"></i>
+                            <span>Logout</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="navbar">
+                <div class="space"></div>
+
+                <div class="navbar-right">
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-envelope"></i>
+                    </button>
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-bell"></i>
+                    </button>
+
+                    <span class="divider"></span>
+                    <div class="user-profile">
+                        <img src="images/nayeonnie.png" alt="Nayeon Lim" class="avatar">
+                        <div class="user-info">
+                            <span class="username">Nayeon Lim</span>
+                            <span class="user-role">Student</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="content">
+                <div class="welcome-banner">
+                    <div class="welcome-inner">
+                        <div class="hero-text">
+                            <div class="highlight">
+                                <span>Make STI Cares work best for you</span>
+                            </div>
+
+                            <h1 class="welcome-text">
+                                Manage your account details and privacy controls <span class="wave">⚙️</span>
+                            </h1>
+
+                            <p class="description">
+                                Keeping your details and notification settings up to date ensures your guidance counselors have accurate contact info and your wellness space feels comfortable.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="view-settings">
+                    <form>
+                        <div>
+                            <div>
+                                <div>
+                                    <div>
+                                        <div>
+                                            <span class="w-2 h-2 rounded-full bg-[#e11d48]"></span>
+                                            <h3>Emergency Contact / Trusted Person</h3>
+                                        </div>
+                                        <p>The information given by the students will only be used by STI Guidance Counselors in urgnet health or safety situations</p>
+                                        <span class="">Safety</span>
+                                    </div>
+
+                                    <div>
+                                        <div>
+                                            <label> Full Name of Parent or Guardian</label>
+                                            <input type="text" id="setGuardianName" required>
+                                        </div>
+
+                                        <div>
+                                            <label>Relationship</label>
+                                            <select id="setGuardianRelationship">
+                                                <option value="Mother">Mother</option>
+                                                <option value="Father">Father</option>
+                                                <option value="Legal Guardian">Legal Guardian</option>
+                                                <option value="Older Sibling">Older Sibling</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <div>
+                                            <label>Emergency Mobile Number</label>
+                                            <input type="tel" id="setGuardianPhone" required>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label>Guardian Email (Optional)</label>
+                                        <input type="email" id="setGuardianEmail">
+                                    </div>
+
+                                    <div>
+                                        <label>
+                                            <input type="checkbox" id="setGuardianConsent">
+                                            <span>
+                                                <strong>Emergency Outreach Authorization</strong>
+                                                I allow my STI Guidance Counselor to notify my trusted contact if urgent medical or crisis support is needed.
+                                            </span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div>
+                                        <div>
+                                            <div>
+                                                <i class="fa-solid fa-lock text-[#0f4c81]"></i>
+                                                <h3>Privacy & Counselor Sharing</h3>
+                                            </div>
+                                        </div>
+
+                                        <label>
+                                            <div>
+                                                <p>Proactive Counselor Check-In Alerts</p>
+                                                <p>Notify my counselor if I log 3 consecutive low mood scores (1/5-2/5)</p>
+                                            </div>
+
+                                            <input type="checkbox" id="setShareMoodAlerts">
+                                        </label>
+
+                                        <label>
+                                            <div>
+                                                <p>Daily Mood Check-in Reminder</p>
+                                                <p>Send a daily prompt at 7:00 PM to reflect on my day</p>
+                                            </div>
+
+                                            <input type="checkbox" id="setDailyReminder">
+                                        </label>
+                                    </div>
+
+                                    <div>
+                                        <span>Changes save locally & sync</span>
+                                        <button type="submit">Save Settings</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </main>
+        </div>
+        <script src="script.js"></script>
+</body>
+</html>

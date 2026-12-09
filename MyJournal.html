@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STI Cares - Your Safe Space</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="MyJournal.css">
+
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="websiteLogo">
+                <span class="logoImage">
+                    <img src="images/sti cares.png" alt="STI Cares" width="175">
+                </span>
+            </div>
+
+            <div class="logo">
+                <h3>Student Wellness Portal</h3>
+            </div>
+
+            <nav class="sidebar-nav">
+                <p class="sidebar-subtitle">Workspace</p>
+                <ul>
+                    <li>
+                        <a href="user_dashboard.html">
+                            <i class="fa-solid fa-house nav-icon"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="MyAppointment.html">
+                            <i class="fa-solid fa-calendar-check nav-icon"></i>
+                            <span>My Appointments</span>
+                        </a>
+                    </li>
+                    
+                    <li>
+                        <a href="MyJournal.html">
+                            <i class="fa-solid fa-book-bookmark nav-icon"></i>
+                            <span>My Journal</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="MyWellBeing.html">
+                            <i class="fa-solid fa-chart-simple nav-icon"></i>
+                            <span>My Well-being</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <ul>
+                    <li class="crisis-support">
+                        <a href="#" id="open-support-btn">
+                            <i class="fa-solid fa-phone-volume nav-icon"></i>
+                            <span>Contact More Support</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="StudentSettings.html">
+                            <i class="fa-solid fa-gear nav-icon"></i>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="index.html">
+                            <i class="fa-solid fa-arrow-right-from-bracket nav-icon"></i>
+                            <span>Logout</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="navbar">
+                <div class="space"></div>
+
+                <div class="navbar-right">
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-envelope"></i>
+                    </button>
+                    <button class="icon-btn">
+                        <i class="fa-regular fa-bell"></i>
+                    </button>
+
+                    <span class="divider"></span>
+                    <div class="user-profile">
+                        <img src="images/nayeonnie.png" alt="Nayeon Lim" class="avatar">
+                        <div class="user-info">
+                            <span class="username">Nayeon Lim</span>
+                            <span class="user-role">Student</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <main class="content">
+                <div class="welcome-banner">
+                    <div class="welcome-inner">
+                        <div class="hero-text">
+                            <div class="highlight">
+                                <span>Take a quiet moment to unpack your day</span>
+                            </div>
+
+                            <h1 class="welcome-text">
+                                Here's a safe space for your daily reflections <span class="wave">💭</span>
+                            </h1>
+
+                            <p class="description">
+                                Writing down your thoughts helps clear mental clutter and lets you track how far you've come over time.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tab-journal">
+                    <div class="dashboard-grid">
+                        <div class="card">
+                            <div class="card-header">
+                                <h2 class="card-title">
+                                    <div class="card-icon">
+                                        <i class="fa-solid fa-book-open"></i>
+                                    </div>
+                                    Reflection Log
+                                </h2>
+                            </div>
+
+                            <div id="journal-list"></div>
+                        </div>
+
+                        <div class="grid-right">
+                            <div class="card">
+                                <h3 class="form-card-title">Write new journal entry</h3>
+
+                                <form id="journalForm" onsubmit="handleJournalSubmit(event)">
+                                    <div class="form-group">
+                                        <label>Journal Title / Topic</label>
+                                        <input type="text" class="form-control" id="j-title" placeholder="e.g Afternoon After-class Fun" required>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="form-label">Choose your corresponding mood</label>
+                                        <select class="form-control" id="j-mood">
+                                            <option value="😁 Great">😁 Great</option>
+                                            <option value="😊 Good">😊 Good</option>
+                                            <option value="😐 Okay">😐 Okay</option>
+                                            <option value="😞 Stressed">😞 Stressed</option>
+                                            <option value="🫩 Tired">🫩 Tired</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>Journal Reflections</label>
+                                        <textarea class="form-control" id="j-text" placeholder="Write your thoughts..."></textarea>
+                                    </div>
+                                    <button type="submit" class="btn-primary">Save Journal Entry</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div id="journalModal" class="journal-modal-overlay">
+        <div class="journal-modal-box">
+            <div class="journal-modal-top">
+                <span id="modalMoodBadge" class="modal-mood-badge">😁 Great</span>
+                <button type="button" id="closeJournalModal" class="modal-close-btn" aria-label="Close modal">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <h2 id="modalJournalTitle" class="modal-journal-title">Finished CS Project Sprint</h2>
+            <div id="modalJournalDate" class="modal-journal-date">Today, 10:30 AM</div>
+
+            <p id="modalJournalBody" class="modal-journal-body">
+                Felt super accomplished after solving the complex algorithm bug with my team.
+            </p>
+
+            <div class="modal-quote-box">
+                <span class="modal-quote-icon">🌸</span>
+                <p id="modalJournalQuote" class="modal-quote-text">
+                    "Remember to celebrate every small victory. You are making continuous progress!"
+                </p>
+            </div>
+
+            <div class="modal-footer-actions">
+                <button type="button" id="deleteModalEntryBtn" class="btn-delete-journal">
+                    <i class="fa-solid fa-trash-can"></i> Delete Entry
+                </button>
+            </div>
+        </div>
+    </div>
+
+        <div id="support-modal" class="support-modal-overlay">
+        <div class="support-modal-card">
+            <div class="support-modal-header">
+                <div class="support-header-left">
+                    <div class="support-header-icon">
+                        <i class="fa-solid fa-life-ring"></i>
+                    </div>
+
+                    <div>
+                        <h3>Contact More Support</h3>
+                        <p>You are never alone — choose the level of support that feels right for you</p>
+                    </div>
+                </div>
+                <button type="button" id="close-support-btn" class="support-close-btn" title="Close">&times;</button>
+            </div>
+
+            <div class="support-modal-body">
+                <div class="support-tier-section">
+                    <span class="tier-label-red">1. IMMEDIATE 24/7 CRISIS & EMOTIONAL HELPLINES (FREE & CONFIDENTIAL)</span>
+
+                    <div class="helpline-grid">
+                        <div class="helpline-box">
+                            <span class="helpline-org">NATIONAL CENTER FOR MENTAL HEALTH</span>
+                            <div class="helpline-numbers">1553 • 0917-899-8727</div>
+                            <p class="helpline-sub">24/7 Luzon-wide toll-free mental health crisis line</p>
+
+                            <div class="helpline-btn-row">
+                                <a href="tel:1553" class="helpline-call-btn">
+                                    <i class="fa-solid fa-phone"></i> Call NCMH
+                                </a>
+                                <button type="button" class="helpline-copy-btn" data-copy="1553" title="Copy 1553">
+                                    <i class="fa-solid fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="helpline-box">
+                            <span class="helpline-org">HOPELINE PH</span>
+                            <div class="helpline-numbers">(02) 8804-4673 • 0917-558-4673</div>
+                            <p class="helpline-sub">24/7 emotional support & suicide prevention</p>
+
+                            <div class="helpline-btn-row">
+                                <a href="tel:09175584673" class="helpline-call-btn">
+                                    <i class="fa-solid fa-phone"></i> Call Hopeline
+                                </a>
+                                <button type="button" class="helpline-copy-btn" data-copy="09175584673" title="Copy 0917-558-4673">
+                                    <i class="fa-solid fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="counselor-outreach-box">
+                    <div class="outreach-top">
+                        <div class="outreach-icon">
+                            <i class="fa-solid fa-hand-holding-heart"></i>
+                        </div>
+                        <div>
+                            <h4>2. Ask an STI Counselor to Reach Out to Me</h4>
+                            <p>Too overwhelmed to pick a schedule? Send a quick signal and Ms. Elena Reyes (RGC) will message you first.</p>
+                        </div>
+                    </div>
+
+                    <form id="quickSupportForm" class="outreach-form">
+                        <input id="quickSupportNote" type="text" placeholder="Optional: Tell us briefly how we can best support you...">
+                        <button type="submit" class="outreach-submit-btn">Request Counselor Check-In</button>
+                    </form>
+                    <p id="quickSupportFeedback" class="outreach-feedback" style="display: none;"></p>
+                </div>
+
+                <div class="support-tier-section">
+                    <span class="tier-label-gray">3. ON-CAMPUS STI SUPPORT OFFICES</span>
+
+                    <div class="campus-grid">
+                        <div class="campus-box">
+                            <div class="campus-title">
+                                <i class="fa-solid fa-comments" style="color: #1e3a8a;"></i>
+                                <span>Guidance Office</span>
+                            </div>
+                            <p>3rd Floor • Mon to Fri, 8:00 AM to 5:00 PM</p>
+                        </div>
+
+                        <div class="campus-box">
+                            <div class="campus-title">
+                                <i class="fa-solid fa-kit-medical" style="color: #0d9488;"></i>
+                                <span>Campus Clinic</span>
+                            </div>
+                            <p>Near PE Area • Building C (School Nurse)</p>
+                        </div>
+
+                        <div class="campus-box">
+                            <div class="campus-title">
+                                <i class="fa-solid fa-graduation-cap" style="color: #d97706;"></i>
+                                <span>Academic Advising</span>
+                            </div>
+                            <p>Faculty Room • Program Head Consultation</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
