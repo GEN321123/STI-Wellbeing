@@ -13,11 +13,11 @@ function escapeHtml(value) {
 }
 
 const moodLevels = [
-    { key: 'Great',    emoji: 'ðŸ˜', score: 5, msg: 'Wonderful! Keep that positive energy glowing today.' },
-    { key: 'Good',     emoji: 'ðŸ˜Š', score: 4, msg: 'Great to hear! Stay focused and stay calm.' },
-    { key: 'Okay',     emoji: 'ðŸ˜', score: 3, msg: 'Taking it one step at a time is completely okay.' },
-    { key: 'Stressed', emoji: 'ðŸ˜ž', score: 2, msg: 'Remember to take deep breaths. We are here if you need to talk.' },
-    { key: 'Tired',    emoji: 'ðŸ«©', score: 1, msg: 'Be gentle with yourself. Rest is part of progress.' }
+    { key: 'Great',    emoji: '😁', score: 5, msg: 'Wonderful! Keep that positive energy glowing today.' },
+    { key: 'Good',     emoji: '😊', score: 4, msg: 'Great to hear! Stay focused and stay calm.' },
+    { key: 'Okay',     emoji: '😐', score: 3, msg: 'Taking it one step at a time is completely okay.' },
+    { key: 'Stressed', emoji: '😞', score: 2, msg: 'Remember to take deep breaths. We are here if you need to talk.' },
+    { key: 'Tired',    emoji: '🫩', score: 1, msg: 'Be gentle with yourself. Rest is part of progress.' }
 ];
 
 const analyticsMap = {
@@ -227,7 +227,7 @@ async function hydrateFromSupabase(profile) {
     localStorage.setItem('sti_journals', JSON.stringify((journalRes.data || []).map(j => ({
         id: j.id,
         title: j.title,
-        mood: j.mood || 'ðŸ˜Š Good',
+        mood: j.mood || '😊 Good',
         text: j.body || '',
         time: formatJournalTime(j.created_at)
     }))));
@@ -354,7 +354,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                                     <i class="fa-solid fa-trash-can"></i>
                                 </button>
                             </div>
-                            <p class="session-meta">${escapeHtml(dateText)} â€¢ ${escapeHtml(appt.time)} â€¢ ${escapeHtml(modeText)}</p>
+                            <p class="session-meta">${escapeHtml(dateText)} • ${escapeHtml(appt.time)} • ${escapeHtml(modeText)}</p>
                             ${reasonText}
                         </div>
                     `;
@@ -379,7 +379,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (counselorEl) counselorEl.textContent = latest.counselor;
         if (topicEl) topicEl.textContent = latest.topic;
-        if (timeEl) timeEl.textContent = `${latest.dateDisplay} â€¢ ${latest.time} (${latest.mode || 'In-person'})`;
+        if (timeEl) timeEl.textContent = `${latest.dateDisplay} • ${latest.time} (${latest.mode || 'In-person'})`;
 
         if (statusBadge) {
             const isConfirmed = latest.status === 'Confirmed';
@@ -532,7 +532,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
                     div.title = `${day.dateKey}: ${day.entry.mood} (${numScore}/5) - Stress Balance: ${day.entry.stressPercent ?? numScore * 20}%`;
                 } else {
-                    iconSpan.textContent = 'â€¢';
+                    iconSpan.textContent = '•';
                     iconSpan.style.color = '#cbd5e1';
                     if (day.isToday) {
                         div.style.setProperty('border', '2px solid #1d61e7', 'important');
@@ -778,7 +778,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (remaining.length === 0) {
             const emptyLi = document.createElement('li');
             emptyLi.className = 'pending-empty';
-            emptyLi.textContent = 'Nothing left to do â€” great job!';
+            emptyLi.textContent = 'Nothing left to do — great job!';
             pendingList.appendChild(emptyLi);
             return;
         }
@@ -831,11 +831,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     let activeJournalId = null;
 
     const journalMoodSettings = {
-        'ðŸ˜ Great': { bg: '#dcfce7', color: '#15803d', quote: '"Remember to celebrate every small victory. You are making continuous progress!"' },
-        'ðŸ˜Š Good':  { bg: '#dbeafe', color: '#1d4ed8', quote: '"Steady, positive days build lasting resilience. Keep nurturing what works for you!"' },
-        'ðŸ˜ Okay':  { bg: '#f1f5f9', color: '#475569', quote: '"Neutral days are completely normal. Taking time to check in with yourself already counts."' },
-        'ðŸ˜ž Stressed': { bg: '#ffe4e6', color: '#be123c', quote: '"Take things one step at a time. Pause, breathe, and reach out to Guidance if things feel heavy."' },
-        'ðŸ«© Tired': { bg: '#fef3c7', color: '#b45309', quote: '"Rest is productive too. Give yourself permission to recharge before pushing forward."' }
+        '😁 Great': { bg: '#dcfce7', color: '#15803d', quote: '"Remember to celebrate every small victory. You are making continuous progress!"' },
+        '😊 Good':  { bg: '#dbeafe', color: '#1d4ed8', quote: '"Steady, positive days build lasting resilience. Keep nurturing what works for you!"' },
+        '😐 Okay':  { bg: '#f1f5f9', color: '#475569', quote: '"Neutral days are completely normal. Taking time to check in with yourself already counts."' },
+        '😞 Stressed': { bg: '#ffe4e6', color: '#be123c', quote: '"Take things one step at a time. Pause, breathe, and reach out to Guidance if things feel heavy."' },
+        '🫩 Tired': { bg: '#fef3c7', color: '#b45309', quote: '"Rest is productive too. Give yourself permission to recharge before pushing forward."' }
     };
 
     async function deleteJournalEntry(id) {
@@ -861,7 +861,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         activeJournalId = Number(entry.id);
 
-        const style = journalMoodSettings[entry.mood] || journalMoodSettings['ðŸ˜Š Good'];
+        const style = journalMoodSettings[entry.mood] || journalMoodSettings['😊 Good'];
         document.getElementById('modalMoodBadge').textContent = entry.mood;
         document.getElementById('modalMoodBadge').style.backgroundColor = style.bg;
         document.getElementById('modalMoodBadge').style.color = style.color;
@@ -913,7 +913,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             e.preventDefault();
 
             const title = journalForm.querySelector('#j-title')?.value.trim() || '';
-            const mood = journalForm.querySelector('#j-mood')?.value || 'ðŸ˜Š Good';
+            const mood = journalForm.querySelector('#j-mood')?.value || '😊 Good';
             const text = journalForm.querySelector('#j-text')?.value.trim() || '';
 
             if (!title) return;
@@ -1027,11 +1027,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 if (submitBtn && statusText) {
                     const originalBtnText = submitBtn.textContent;
-                    statusText.textContent = 'âœ“ Contact & privacy settings saved';
+                    statusText.textContent = '✓ Contact & privacy settings saved';
                     statusText.style.color = '#15803d';
                     statusText.style.fontWeight = '600';
 
-                    submitBtn.textContent = 'Saved âœ“';
+                    submitBtn.textContent = 'Saved ✓';
                     submitBtn.style.backgroundColor = '#15803d';
 
                     setTimeout(() => {
@@ -1131,7 +1131,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 quickSupportFeedback.style.marginTop = '10px';
                 quickSupportFeedback.style.fontSize = '0.85rem';
                 quickSupportFeedback.style.fontWeight = '600';
-                quickSupportFeedback.textContent = 'âœ“ Signal sent! Ms. Elena Reyes has been notified and will message you soon.';
+                quickSupportFeedback.textContent = '✓ Signal sent! Ms. Elena Reyes has been notified and will message you soon.';
                 setTimeout(() => {
                     quickSupportFeedback.style.display = 'none';
                 }, 5000);
@@ -1158,7 +1158,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="dropdown-item ${n.read ? '' : 'unread'}" data-id="${n.id}" data-student="${n.studentName || ''}">
                 <div class="dropdown-item-title">${n.title}</div>
                 <div class="dropdown-item-text">${n.body}</div>
-                <div class="dropdown-item-time">${n.time} ${isCounselor ? 'â€¢ Click to message student' : ''}</div>
+                <div class="dropdown-item-time">${n.time} ${isCounselor ? '• Click to message student' : ''}</div>
             </div>
         `).join('');
 
@@ -1218,9 +1218,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             return `
                 <div class="dropdown-item ${isUnread ? 'unread' : ''}" data-id="${m.id}" data-reply-to="${replyTarget}">
-                    <div class="dropdown-item-title">${m.from} â†’ ${m.to}</div>
+                    <div class="dropdown-item-title">${m.from} → ${m.to}</div>
                     <div class="dropdown-item-text">${m.body}</div>
-                    <div class="dropdown-item-time">${m.time} â€¢ Click to reply</div>
+                    <div class="dropdown-item-time">${m.time} • Click to reply</div>
                 </div>
             `;
         }).join('');

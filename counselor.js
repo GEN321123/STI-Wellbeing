@@ -132,25 +132,25 @@ const STUDENT_GUARDIAN_DIRECTORY = {
     "2026-10482": {
         name: "Jon Rnell Kobe Cruz",
         program: "BSCS - 2nd Year",
-        guardian: "Mrs. Maricel Cruz (Mother) â€” 0917-442-8891",
+        guardian: "Mrs. Maricel Cruz (Mother) — 0917-442-8891",
         phone: "09174428891"
     },
     "02000319402": {
         name: "Christian Jorge Brusola",
         program: "BSBA - 2nd Year",
-        guardian: "Mr. Eduardo Brusola (Father) â€” 0918-634-1209",
+        guardian: "Mr. Eduardo Brusola (Father) — 0918-634-1209",
         phone: "09186341209"
     },
     "02000330188": {
         name: "Rephael Barlaan",
         program: "BSTM - 1st Year",
-        guardian: "Mrs. Rowena Barlaan (Mother) â€” 0927-819-5540",
+        guardian: "Mrs. Rowena Barlaan (Mother) — 0927-819-5540",
         phone: "09278195540"
     },
     "02000314820": {
         name: "Nayeon Lim",
         program: "BSIT - 3rd Year",
-        guardian: "Mrs. Grace Lim (Mother) â€” 0917-512-3390",
+        guardian: "Mrs. Grace Lim (Mother) — 0917-512-3390",
         phone: "09175123390"
     }
 };
@@ -274,7 +274,7 @@ function findStudentRecord(studentId, studentName) {
         return {
             name: liveMatch.studentName,
             program: liveMatch.program,
-            guardian: liveMatch.guardian || `Guardian of ${liveMatch.studentName} â€” 0917-512-3390`,
+            guardian: liveMatch.guardian || `Guardian of ${liveMatch.studentName} — 0917-512-3390`,
             phone: liveMatch.phone || "09175123390"
         };
     }
@@ -480,7 +480,7 @@ function renderSelectedDateSlots() {
         slotsContainer.innerHTML = `
             <div class="slot-closed-notice">
                 <i class="fa-solid fa-calendar-xmark"></i>
-                <span>Guidance Office is closed on weekends. Select a weekday (Monâ€“Sat) to view open slots.</span>
+                <span>Guidance Office is closed on weekends. Select a weekday (Mon–Sat) to view open slots.</span>
             </div>
         `;
         return;
@@ -497,7 +497,7 @@ function renderSelectedDateSlots() {
                     <div class="slot-time">${slotTime}</div>
                     <div class="slot-details">
                         <strong>${escapeHtml(name)}</strong> <span class="slot-id">(${escapeHtml(idNum)})</span>
-                        <span class="slot-topic">â€¢ ${escapeHtml(bookedAppt.topic || "Counseling")} (${escapeHtml(bookedAppt.mode || "In-person")})</span>
+                        <span class="slot-topic">• ${escapeHtml(bookedAppt.topic || "Counseling")} (${escapeHtml(bookedAppt.mode || "In-person")})</span>
                     </div>
                     <div class="slot-actions">
                         <span class="slot-badge approved">Approved</span>
@@ -571,7 +571,7 @@ function renderPendingRequestsQueue() {
                 <div class="queue-card-top">
                     <div>
                         <div class="queue-student-name">${escapeHtml(name)}</div>
-                        <div class="queue-student-meta">${escapeHtml(idNum)} â€¢ ${escapeHtml(yearLevel)}</div>
+                        <div class="queue-student-meta">${escapeHtml(idNum)} • ${escapeHtml(yearLevel)}</div>
                     </div>
                     <span class="mode-badge ${modeClass}">
                         <i class="fa-solid ${modeIcon}"></i> ${modeLabel}
@@ -635,7 +635,7 @@ window.viewAppointmentDetails = function (id) {
     if (!modal) return;
 
     document.getElementById("detailsStudentSubtitle").textContent =
-        `${appt.studentName || "Student"} â€¢ ${appt.studentId || ""}`;
+        `${appt.studentName || "Student"} • ${appt.studentId || ""}`;
     document.getElementById("detailsProgram").textContent = appt.studentYear || "N/A";
     document.getElementById("detailsStatus").textContent = appt.status || "Confirmed";
     document.getElementById("detailsSchedule").textContent =
@@ -675,7 +675,7 @@ window.rescheduleAppointment = function (id) {
 
     document.getElementById("rescheduleAppointmentId").value = target.id;
     document.getElementById("rescheduleStudentSubtitle").textContent =
-        `${target.studentName || "Student"} â€¢ ${target.studentId || ""}`;
+        `${target.studentName || "Student"} • ${target.studentId || ""}`;
     document.getElementById("rescheduleNewDate").value =
         target.rawDate || selectedDateISO || getLocalTodayISO();
 
@@ -879,12 +879,12 @@ function renderIncomingAppointments() {
                             <i class="fa-solid fa-calendar"></i>
                             ${escapeHtml(formattedDate)} at ${escapeHtml(appt.time)}
                         </span>
-                        <span class="separator">â€¢</span>
+                        <span class="separator">•</span>
                         <span class="mode-badge ${modeClass}">
                             <i class="fa-solid ${modeIcon}"></i>
                             ${modeLabel}
                         </span>
-                        <span class="separator">â€¢</span>
+                        <span class="separator">•</span>
                         <span class="concern-tag">${escapeHtml(appt.topic || "General Counseling")}</span>
                     </div>
 
@@ -1004,12 +1004,12 @@ window.openReferralModal = function (studentName, studentId, program = "") {
 
     const subtitleEl = document.getElementById("referralStudentSubtitle");
     if (subtitleEl) {
-        subtitleEl.textContent = `${resolvedName} â€¢ ${studentId}${resolvedProgram ? ` (${resolvedProgram})` : ""}`;
+        subtitleEl.textContent = `${resolvedName} • ${studentId}${resolvedProgram ? ` (${resolvedProgram})` : ""}`;
     }
 
     const guardianEl = document.getElementById("guardianNameDisplay");
     if (guardianEl) {
-        guardianEl.textContent = record.guardian || `Guardian of ${resolvedName} â€” 0917-442-8891`;
+        guardianEl.textContent = record.guardian || `Guardian of ${resolvedName} — 0917-442-8891`;
     }
 
     const callLink = document.getElementById("guardianCallLink");
@@ -1034,7 +1034,7 @@ window.openScheduleModal = function (studentName, studentId, actionTitle = "Sche
     if (titleEl) titleEl.textContent = actionTitle;
 
     const subtitleEl = document.getElementById("scheduleStudentSubtitle");
-    if (subtitleEl) subtitleEl.textContent = `${resolvedName} â€¢ ${studentId}`;
+    if (subtitleEl) subtitleEl.textContent = `${resolvedName} • ${studentId}`;
 
     const nameInput = document.getElementById("checkinStudentName");
     const idInput = document.getElementById("checkinStudentId");
@@ -1050,8 +1050,8 @@ window.openScheduleModal = function (studentName, studentId, actionTitle = "Sche
     const msgEl = document.getElementById("checkinMessage");
     if (msgEl) {
         msgEl.value = actionTitle.toLowerCase().includes("reschedule")
-            ? `Hi ${firstName}, weâ€™d like to adjust your upcoming wellness check-in so we can support you sooner at the Guidance Office.`
-            : `Hi ${firstName}! Checking in on youâ€”let's have a quick, supportive 1-on-1 chat at the Guidance Office.`;
+            ? `Hi ${firstName}, we’d like to adjust your upcoming wellness check-in so we can support you sooner at the Guidance Office.`
+            : `Hi ${firstName}! Checking in on you—let's have a quick, supportive 1-on-1 chat at the Guidance Office.`;
     }
 
     openModal("scheduleCheckinModal");
@@ -1081,7 +1081,7 @@ window.submitReferral = function (event) {
     });
     localStorage.setItem("sti_clinical_referrals", JSON.stringify(referrals));
 
-    markCardUpdated(studentId, `Clinical referral logged â€¢ ${facility.split("â€”")[0].trim()}`);
+    markCardUpdated(studentId, `Clinical referral logged • ${facility.split("—")[0].trim()}`);
     document.getElementById("referralForm")?.reset();
     closeModal("referralModal");
 };
@@ -1116,7 +1116,7 @@ window.submitCheckinSchedule = function (event) {
     });
 
     saveAppointments(appointments);
-    markCardUpdated(studentId, `Check-in confirmed â€¢ ${formatCounselorDate(rawDate, rawDate)} at ${time}`);
+    markCardUpdated(studentId, `Check-in confirmed • ${formatCounselorDate(rawDate, rawDate)} at ${time}`);
     closeModal("scheduleCheckinModal");
 };
 
@@ -1170,17 +1170,17 @@ function detectNayeonMoodAlertFromStorage() {
         studentId: "02000314820",
         studentName: "Nayeon Lim",
         program: "BSIT - 3rd Year",
-        guardian: "Mrs. Grace Lim (Mother) â€” 0917-512-3390",
+        guardian: "Mrs. Grace Lim (Mother) — 0917-512-3390",
         phone: "09175123390",
         level: isEscalation ? "escalation" : "outreach",
         summaryText: isEscalation
-            ? `BSIT - 3rd Year â€¢ ${completedSessions}+ sessions with persistent low mood (1/5)`
-            : `BSIT - 3rd Year â€¢ ${lowLogs.length} low mood logs detected on student portal`,
+            ? `BSIT - 3rd Year • ${completedSessions}+ sessions with persistent low mood (1/5)`
+            : `BSIT - 3rd Year • ${lowLogs.length} low mood logs detected on student portal`,
         scores: scorePills,
         quote: latestQuote,
         footerText: isEscalation
-            ? `${completedSessions} sessions completed â€¢ Clinical referral advised`
-            : "Needs Outreach â€¢ Flagged from Student Dashboard"
+            ? `${completedSessions} sessions completed • Clinical referral advised`
+            : "Needs Outreach • Flagged from Student Dashboard"
     };
 }
 
@@ -1244,7 +1244,7 @@ function renderLiveStudentAlerts() {
                 <div class="mood-score-pills">${pillsHtml}</div>
             </div>
 
-            <div class="alert-quote-box">â€œ${student.quote}â€</div>
+            <div class="alert-quote-box">“${student.quote}”</div>
 
             <div class="alert-card-footer">
                 <span class="footer-status ${isEscalation ? "escalation" : "outreach"}">
@@ -1307,7 +1307,7 @@ function renderTodaysConfirmedSchedule() {
     const subtitleEl = document.querySelector(".sub-panel-left .panel-header p");
     if (subtitleEl) {
         const formattedToday = formatCounselorDate(todayISO, todayISO);
-        subtitleEl.textContent = `${formattedToday} â€¢ Guidance Rm. 3rd Floor`;
+        subtitleEl.textContent = `${formattedToday} • Guidance Rm. 3rd Floor`;
     }
 
     const slots = getTodayScheduleSlots();
@@ -1345,7 +1345,7 @@ function renderTodaysConfirmedSchedule() {
                         ${isDone ? "Done" : "Upcoming"}
                     </span>
                 </div>
-                <p class="schedule-student-meta">${escapeHtml(slot.topic)} â€¢ ${escapeHtml(slot.mode)}</p>
+                <p class="schedule-student-meta">${escapeHtml(slot.topic)} • ${escapeHtml(slot.mode)}</p>
 
                 <div class="schedule-card-actions">
                     <button type="button" class="${notesBtnClass}" onclick="openSessionNotesModal('${slot.id}')">
@@ -1405,7 +1405,7 @@ window.openSessionNotesModal = function (slotId) {
 
     document.getElementById("notesSlotId").value = slot.id;
     document.getElementById("notesStudentSubtitle").textContent =
-        `${slot.studentName}${slot.studentId ? ` â€¢ ${slot.studentId}` : ""}`;
+        `${slot.studentName}${slot.studentId ? ` • ${slot.studentId}` : ""}`;
 
     const completedCount = getAppointments().filter(
         a => (a.studentName || "").toLowerCase() === (slot.studentName || "").toLowerCase() &&
@@ -1574,8 +1574,8 @@ const SEEDED_REFERRALS = [
     studentName: "Jon Rnell Kobe Cruz",
     studentId: "2026-10482",
     program: "BSCS - 2nd Year",
-    guardian: "Mrs. Maricel Cruz (Mother) â€” 0917-442-8891",
-    facility: "National Center for Mental Health (NCMH) â€” Outpatient Psychiatric Unit",
+    guardian: "Mrs. Maricel Cruz (Mother) — 0917-442-8891",
+    facility: "National Center for Mental Health (NCMH) — Outpatient Psychiatric Unit",
     urgency: "Immediate / Crisis",
     notes: "Completed 4 guidance sessions with persistent 1/5 mood logs, severe sleep disruption, and acute emotional distress. Parent contacted and advised for external psychiatric evaluation.",
     counselor: "Ms. Elena Reyes, RGC",
@@ -1620,7 +1620,7 @@ function saveReferralLogbook(list) {
 }
 
 function formatLogDate(isoDate) {
-  if (!isoDate || isNaN(Date.parse(isoDate))) return isoDate || "â€”";
+  if (!isoDate || isNaN(Date.parse(isoDate))) return isoDate || "—";
   const d = new Date(isoDate + "T00:00:00");
   return d.toLocaleDateString("en-US", {
     month: "short",
@@ -1688,7 +1688,7 @@ function renderReferralLogbook() {
     if (item.status === "Under Specialist Care") statusClass = "active";
     else if (item.status === "Follow-up Completed") statusClass = "completed";
 
-    const facilityParts = item.facility.split("â€”");
+    const facilityParts = item.facility.split("—");
     const facilityMain = facilityParts[0].trim();
     const facilitySub = facilityParts[1] ? facilityParts[1].trim() : "External Clinical Referral";
 
@@ -1700,7 +1700,7 @@ function renderReferralLogbook() {
         </td>
         <td class="student-cell">
           <strong>${item.studentName}</strong>
-          <span>${item.studentId} â€¢ ${item.program}</span>
+          <span>${item.studentId} • ${item.program}</span>
         </td>
         <td class="facility-cell">
           <strong>${facilityMain}</strong>
@@ -1731,7 +1731,7 @@ window.openReferralSlipModal = function (refId) {
   activeSlipRefId = item.id;
   document.getElementById("slipRefIdTitle").textContent = item.id;
   document.getElementById("slipStudentName").textContent = item.studentName;
-  document.getElementById("slipStudentMeta").textContent = `${item.studentId} â€¢ ${item.program}`;
+  document.getElementById("slipStudentMeta").textContent = `${item.studentId} • ${item.program}`;
   document.getElementById("slipDateIssued").textContent = formatLogDate(item.dateIssued);
   document.getElementById("slipUrgency").textContent = item.urgency;
   document.getElementById("slipFacility").textContent = item.facility;
