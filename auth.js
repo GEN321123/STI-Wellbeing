@@ -23,11 +23,19 @@
 
     function clearCache() {
         try {
-            for (let i = localStorage.length - 1; i >= 0; i--) {
-                const key = localStorage.key(i);
-                if (key && key.startsWith('sti_') && !key.endsWith('_remember')) localStorage.removeItem(key);
-            }
-            ['user_daily_mood', 'isLoggedIn', 'currentUser'].forEach((key) => localStorage.removeItem(key));
+            // Clear app data, but preserve both portal auth sessions. They use
+            // sti-wellbeing-*-auth storage keys, so deleting every sti_* key here
+            // erased the session immediately after goToDashboard saved it.
+            [localStorage, sessionStorage].forEach((storage) => {
+                for (let i = storage.length - 1; i >= 0; i--) {
+                    const key = storage.key(i);
+                    const isPortalAuth = /^sti-wellbeing-(student|counselor)-auth$/.test(key || '');
+                    if (key && key.startsWith('sti_') && !key.endsWith('_remember') && !isPortalAuth) {
+                        storage.removeItem(key);
+                    }
+                }
+                ['user_daily_mood', 'isLoggedIn', 'currentUser'].forEach((key) => storage.removeItem(key));
+            });
         } catch (e) { /* storage may be unavailable */ }
     }
 
