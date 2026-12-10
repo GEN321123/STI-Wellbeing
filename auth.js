@@ -22,11 +22,13 @@
     ];
 
     function clearCache() {
-        if (activePortalRole === 'student') {
-            CACHE_KEYS.forEach((k) => localStorage.removeItem(k));
-            localStorage.removeItem('isLoggedIn');
-            localStorage.removeItem('currentUser');
-        }
+        try {
+            for (let i = localStorage.length - 1; i >= 0; i--) {
+                const key = localStorage.key(i);
+                if (key && key.startsWith('sti_') && !key.endsWith('_remember')) localStorage.removeItem(key);
+            }
+            ['user_daily_mood', 'isLoggedIn', 'currentUser'].forEach((key) => localStorage.removeItem(key));
+        } catch (e) { /* storage may be unavailable */ }
     }
 
     function homeFor(role) {
@@ -206,52 +208,98 @@
         });
     }
 
-    // ---------- Sign out ----------
-    async function signOut() {
-        await logActivity('logout');
-        if (sb) await sb.auth.signOut();
-        clearCache();
-        window.location.href = 'index.html';
+    let authGuard = null;
+    let pageRedirecting = false;
+    let protectedUiInitialized = false;
+    let protectedValidation = null;
+    let logoutInProgress = null;
+
+    function blockProtectedPage(message = 'Checking your sign-in…', retry = null) {
+        if (!PAGE_ROLE) return;
+        document.body?.setAttribute('inert', '');
+        document.body?.setAttribute('aria-hidden', 'true');
+        if (!authGuard) {
+            authGuard = document.createElement('div');
+            authGuard.id = 'stiAuthGuard';
+            authGuard.setAttribute('role', 'alert');
+            authGuard.setAttribute('aria-live', 'assertive');
+            authGuard.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#f8fafc;color:#0f172a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font:600 16px Arial,sans-serif;';
+            document.documentElement.appendChild(authGuard);
+        }
+        authGuard.replaceChildren();
+        const text = document.createElement('p'); text.textContent = message; text.style.margin = '0'; authGuard.appendChild(text);
+        if (retry) {
+            const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Retry';
+            button.style.cssText = 'padding:10px 18px;border:0;border-radius:8px;background:#1d61e7;color:#fff;font:600 14px Arial,sans-serif;cursor:pointer;';
+            button.addEventListener('click', retry, { once: true }); authGuard.appendChild(button);
+        }
+    }
+    function unblockProtectedPage() {
+        document.body?.removeAttribute('inert'); document.body?.removeAttribute('aria-hidden'); authGuard?.remove(); authGuard = null;
+    }
+    function redirectToLogin() {
+        blockProtectedPage('Your session has ended. Returning to sign in…'); clearCache();
+        if (!pageRedirecting) { pageRedirecting = true; window.location.replace('index.html'); }
     }
 
+    async function signOut() {
+        if (logoutInProgress) return logoutInProgress;
+        blockProtectedPage('Signing out securely…');
+        logoutInProgress = (async () => {
+            await logActivity('logout');
+            const { error } = await sb.auth.signOut({ scope: 'global' });
+            if (error) throw error;
+            clearCache(); redirectToLogin();
+        })().catch((error) => {
+            console.error('[Supabase] sign out:', error); logoutInProgress = null;
+            blockProtectedPage('Sign out could not be confirmed. Check your connection and retry.', () => signOut());
+        });
+        return logoutInProgress;
+    }
     function wireLogoutLinks() {
         document.querySelectorAll('.sidebar a[href="index.html"]').forEach((link) => {
             link.addEventListener('click', (e) => { e.preventDefault(); signOut(); });
         });
     }
 
-    // ---------- Page guard for student / counselor pages ----------
-    const never = new Promise(() => {}); // used after a redirect so no page code keeps running
-
-    async function protectPage() {
-        if (!sb) {
-            showConnectionBanner();
-            document.documentElement.classList.remove('app-loading');
+    const never = new Promise(() => {});
+    function sendToPage(url) {
+        blockProtectedPage('Checking your sign-in…');
+        if (!pageRedirecting) { pageRedirecting = true; window.location.replace(url); }
+        return never;
+    }
+    async function validateProtectedPage() {
+        if (!PAGE_ROLE || !sb) return null;
+        if (protectedValidation) return protectedValidation;
+        protectedValidation = (async () => {
+            blockProtectedPage();
+            const { data: { user }, error } = await sb.auth.getUser();
+            if (error || !user) { clearCache(); return sendToPage('index.html'); }
+            const profile = await loadProfile(user);
+            if (!profile?.role) return sendToPage('index.html');
+            if (profile.role !== PAGE_ROLE) return sendToPage(homeFor(profile.role));
+            if (!protectedUiInitialized) {
+                sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') redirectToLogin(); });
+                setupProfileModal(); wireLogoutLinks(); protectedUiInitialized = true;
+            }
+            applyProfileToUI(); document.documentElement.classList.remove('app-loading'); unblockProtectedPage();
+            if (!validateProtectedPage.pageViewed) { validateProtectedPage.pageViewed = true; logActivity('page_view'); }
+            return { user, profile };
+        })().catch((error) => {
+            console.error('[Supabase] protected page validation:', error);
+            blockProtectedPage('Could not verify your sign-in. Check your connection and retry.', () => { protectedValidation = null; validateProtectedPage(); });
             return null;
-        }
-        const { data: { session } } = await sb.auth.getSession();
-        if (!session) {
-            clearCache();
-            window.location.replace('index.html');
-            return never;
-        }
-        const profile = await loadProfile(session.user);
-        if ((profile.role || 'student') !== PAGE_ROLE) {
-            window.location.replace(homeFor(profile.role));
-            return never;
-        }
-
-        // If the session ends (signed out in another tab, expired), go back to the home page.
-        sb.auth.onAuthStateChange((event) => {
-            if (event === 'SIGNED_OUT') { clearCache(); window.location.replace('index.html'); }
-        });
-
-        applyProfileToUI();
-        setupProfileModal();
-        wireLogoutLinks();
-        document.documentElement.classList.remove('app-loading');
-        logActivity('page_view');
-        return { session, profile };
+        }).finally(() => { protectedValidation = null; });
+        return protectedValidation;
+    }
+    function protectPage() {
+        if (!sb) { showConnectionBanner(); blockProtectedPage('Could not connect to sign in. Check your connection and retry.', () => protectPage()); return never; }
+        return validateProtectedPage();
+    }
+    if (PAGE_ROLE) {
+        window.addEventListener('pagehide', () => blockProtectedPage('Checking your sign-in…'));
+        window.addEventListener('pageshow', (event) => { if (event.persisted) validateProtectedPage(); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && protectedUiInitialized) validateProtectedPage(); });
     }
 
     // ---------- Login / sign-up popup (public pages) ----------
@@ -597,12 +645,13 @@
     if (PAGE_ROLE) {
         // Resolves to { session, profile } for a correctly signed-in user; never resolves if we redirected away.
         window.STIAuth.ready = new Promise((resolve) => {
-            const start = () => protectPage().then(resolve).catch((err) => {
-                console.error('[Supabase] page start:', err);
-                showConnectionBanner();
-                document.documentElement.classList.remove('app-loading');
-                resolve(null);
-            });
+            const start = () => {
+                protectPage().then(resolve).catch((err) => {
+                    console.error('[Supabase] page start:', err);
+                    showConnectionBanner();
+                    blockProtectedPage('Could not verify your sign-in. Check your connection and retry.', () => protectPage());
+                });
+            };
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
             else start();
         });
