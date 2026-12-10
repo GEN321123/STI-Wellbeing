@@ -33,6 +33,11 @@ begin
     'counselor_private_notes','announcements','wellbeing_activities',
     'activity_registrations','notifications'
   ] loop
+    -- Some deployments do not include optional modules (for example, this
+    -- project has no journal_entries table). Secure only tables that exist.
+    if to_regclass(format('public.%I', table_name)) is null then
+      continue;
+    end if;
     execute format('alter table public.%I enable row level security', table_name);
     execute format('drop policy if exists active_auth_session_required on public.%I', table_name);
     execute format(
@@ -48,9 +53,6 @@ create policy student_role_only on public.mood_history as restrictive for all to
   using (not public.is_counselor()) with check (not public.is_counselor());
 drop policy if exists student_role_only on public.tasks;
 create policy student_role_only on public.tasks as restrictive for all to authenticated
-  using (not public.is_counselor()) with check (not public.is_counselor());
-drop policy if exists student_role_only on public.journal_entries;
-create policy student_role_only on public.journal_entries as restrictive for all to authenticated
   using (not public.is_counselor()) with check (not public.is_counselor());
 
 -- Tighten student write/read policies so counselor accounts cannot use student actions.
