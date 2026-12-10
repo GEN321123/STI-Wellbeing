@@ -247,7 +247,7 @@
         blockProtectedPage('Signing out securely…');
         logoutInProgress = (async () => {
             await logActivity('logout');
-            const { error } = await sb.auth.signOut({ scope: 'global' });
+            const { error } = await sb.auth.signOut({ scope: 'local' });
             if (error) throw error;
             clearCache(); redirectToLogin();
         })().catch((error) => {
