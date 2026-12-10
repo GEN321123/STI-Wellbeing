@@ -155,7 +155,7 @@ const STUDENT_GUARDIAN_DIRECTORY = {
     }
 };
 
-let currentCalendarDate = new Date(2026, 11, 1);
+let currentCalendarDate = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let selectedDateISO = getLocalTodayISO();
 let currentAlertContext = { name: "", studentId: "", program: "" };
 let incomingListFilter = "all"; 

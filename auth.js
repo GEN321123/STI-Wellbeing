@@ -30,7 +30,7 @@
                 for (let i = storage.length - 1; i >= 0; i--) {
                     const key = storage.key(i);
                     const isPortalAuth = /^sti-wellbeing-(student|counselor)-auth$/.test(key || '');
-                    if (key && key.startsWith('sti_') && !key.endsWith('_remember') && !isPortalAuth) {
+                    if (key && key.startsWith('sti_') && !key.endsWith('_remember') && key !== 'sti_last_portal' && !isPortalAuth) {
                         storage.removeItem(key);
                     }
                 }
@@ -515,9 +515,12 @@
             if (sessionError) { console.error('[Supabase] save portal session:', sessionError.message); showErrorModal('Login Could Not Be Saved', 'Please try signing in again.'); return; }
 
             activePortalRole = role;
-            sessionStorage.setItem('sti_last_portal', role);
             clearCache();
-            await sb.auth.signOut({ scope: 'local' });
+            // Remember which portal to prefer (after clearCache, which wipes sti_* keys).
+            sessionStorage.setItem('sti_last_portal', role);
+            // IMPORTANT: do NOT call sb.auth.signOut() here. The login client only keeps its session in
+            // memory, so it vanishes on navigation. signOut() (even scope 'local') revokes the session
+            // on the server, and the portal client is using that very same session.
             window.location.href = homeFor(role);
         }
 
