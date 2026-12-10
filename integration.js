@@ -89,9 +89,9 @@
   async function start() {
     if (!sb || !window.STIAuth) return;
     const ctx = await window.STIAuth.ready;
-    if (!ctx?.user) return;
+    if (!ctx?.session?.user) return;
     activeRole = ctx.profile?.role || 'student';
-    const userId = ctx.user.id;
+    const userId = ctx.session.user.id;
     await api.listNotifications().catch(err => console.error('[Supabase] notifications:', err));
     if (ctx.profile?.role !== 'counselor') await api.listMyResponses().catch(err => console.error('[Supabase] counselor responses:', err));
     const tables = ['appointments','notifications','announcements','wellbeing_activities','activity_registrations','student_concerns','counselor_responses'];

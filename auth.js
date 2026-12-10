@@ -10,9 +10,8 @@
 //  who is not signed in.
 // ============================================================
 (function () {
+    const sb = window.sbClient;
     const PAGE_ROLE = document.documentElement.dataset.role || null; // 'student' | 'counselor' | null (public page)
-    let sb = window.sbClient;
-    let activePortalRole = PAGE_ROLE || sessionStorage.getItem('sti_last_portal') || 'student';
 
     // Per-session copies of database rows. Supabase is the source of truth; these only let the
     // existing page code read data synchronously. They are wiped on logout.
@@ -22,21 +21,10 @@
     ];
 
     function clearCache() {
-        try {
-            // Clear app data, but preserve both portal auth sessions. They use
-            // sti-wellbeing-*-auth storage keys, so deleting every sti_* key here
-            // erased the session immediately after goToDashboard saved it.
-            [localStorage, sessionStorage].forEach((storage) => {
-                for (let i = storage.length - 1; i >= 0; i--) {
-                    const key = storage.key(i);
-                    const isPortalAuth = /^sti-wellbeing-(student|counselor)-auth$/.test(key || '');
-                    if (key && key.startsWith('sti_') && !key.endsWith('_remember') && key !== 'sti_last_portal' && !isPortalAuth) {
-                        storage.removeItem(key);
-                    }
-                }
-                ['user_daily_mood', 'isLoggedIn', 'currentUser'].forEach((key) => storage.removeItem(key));
-            });
-        } catch (e) { /* storage may be unavailable */ }
+        CACHE_KEYS.forEach((k) => localStorage.removeItem(k));
+        // leftovers from the old demo login
+        localStorage.removeItem('isLoggedIn');
+        localStorage.removeItem('currentUser');
     }
 
     function homeFor(role) {
@@ -216,98 +204,52 @@
         });
     }
 
-    let authGuard = null;
-    let pageRedirecting = false;
-    let protectedUiInitialized = false;
-    let protectedValidation = null;
-    let logoutInProgress = null;
-
-    function blockProtectedPage(message = 'Checking your sign-in…', retry = null) {
-        if (!PAGE_ROLE) return;
-        document.body?.setAttribute('inert', '');
-        document.body?.setAttribute('aria-hidden', 'true');
-        if (!authGuard) {
-            authGuard = document.createElement('div');
-            authGuard.id = 'stiAuthGuard';
-            authGuard.setAttribute('role', 'alert');
-            authGuard.setAttribute('aria-live', 'assertive');
-            authGuard.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#f8fafc;color:#0f172a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font:600 16px Arial,sans-serif;';
-            document.documentElement.appendChild(authGuard);
-        }
-        authGuard.replaceChildren();
-        const text = document.createElement('p'); text.textContent = message; text.style.margin = '0'; authGuard.appendChild(text);
-        if (retry) {
-            const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Retry';
-            button.style.cssText = 'padding:10px 18px;border:0;border-radius:8px;background:#1d61e7;color:#fff;font:600 14px Arial,sans-serif;cursor:pointer;';
-            button.addEventListener('click', retry, { once: true }); authGuard.appendChild(button);
-        }
-    }
-    function unblockProtectedPage() {
-        document.body?.removeAttribute('inert'); document.body?.removeAttribute('aria-hidden'); authGuard?.remove(); authGuard = null;
-    }
-    function redirectToLogin() {
-        blockProtectedPage('Your session has ended. Returning to sign in…'); clearCache();
-        if (!pageRedirecting) { pageRedirecting = true; window.location.replace('index.html'); }
-    }
-
+    // ---------- Sign out ----------
     async function signOut() {
-        if (logoutInProgress) return logoutInProgress;
-        blockProtectedPage('Signing out securely…');
-        logoutInProgress = (async () => {
-            await logActivity('logout');
-            const { error } = await sb.auth.signOut({ scope: 'local' });
-            if (error) throw error;
-            clearCache(); redirectToLogin();
-        })().catch((error) => {
-            console.error('[Supabase] sign out:', error); logoutInProgress = null;
-            blockProtectedPage('Sign out could not be confirmed. Check your connection and retry.', () => signOut());
-        });
-        return logoutInProgress;
+        await logActivity('logout');
+        if (sb) await sb.auth.signOut();
+        clearCache();
+        window.location.href = 'index.html';
     }
+
     function wireLogoutLinks() {
         document.querySelectorAll('.sidebar a[href="index.html"]').forEach((link) => {
             link.addEventListener('click', (e) => { e.preventDefault(); signOut(); });
         });
     }
 
-    const never = new Promise(() => {});
-    function sendToPage(url) {
-        blockProtectedPage('Checking your sign-in…');
-        if (!pageRedirecting) { pageRedirecting = true; window.location.replace(url); }
-        return never;
-    }
-    async function validateProtectedPage() {
-        if (!PAGE_ROLE || !sb) return null;
-        if (protectedValidation) return protectedValidation;
-        protectedValidation = (async () => {
-            blockProtectedPage();
-            const { data: { user }, error } = await sb.auth.getUser();
-            if (error || !user) { clearCache(); return sendToPage('index.html'); }
-            const profile = await loadProfile(user);
-            if (!profile?.role) return sendToPage('index.html');
-            if (profile.role !== PAGE_ROLE) return sendToPage(homeFor(profile.role));
-            if (!protectedUiInitialized) {
-                sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') redirectToLogin(); });
-                setupProfileModal(); wireLogoutLinks(); protectedUiInitialized = true;
-            }
-            applyProfileToUI(); document.documentElement.classList.remove('app-loading'); unblockProtectedPage();
-            if (!validateProtectedPage.pageViewed) { validateProtectedPage.pageViewed = true; logActivity('page_view'); }
-            return { user, profile };
-        })().catch((error) => {
-            console.error('[Supabase] protected page validation:', error);
-            blockProtectedPage('Could not verify your sign-in. Check your connection and retry.', () => { protectedValidation = null; validateProtectedPage(); });
+    // ---------- Page guard for student / counselor pages ----------
+    const never = new Promise(() => {}); // used after a redirect so no page code keeps running
+
+    async function protectPage() {
+        if (!sb) {
+            showConnectionBanner();
+            document.documentElement.classList.remove('app-loading');
             return null;
-        }).finally(() => { protectedValidation = null; });
-        return protectedValidation;
-    }
-    function protectPage() {
-        if (!sb) { showConnectionBanner(); blockProtectedPage('Could not connect to sign in. Check your connection and retry.', () => protectPage()); return never; }
-        return validateProtectedPage();
-    }
-    if (PAGE_ROLE) {
-        window.addEventListener('pagehide', () => blockProtectedPage('Checking your sign-in…'));
-        window.addEventListener('pageshow', (event) => { if (event.persisted) validateProtectedPage(); });
-        document.addEventListener('visibilitychange', () => { if (!document.hidden && protectedUiInitialized) validateProtectedPage(); });
+        }
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session) {
+            clearCache();
+            window.location.replace('index.html');
+            return never;
+        }
+        const profile = await loadProfile(session.user);
+        if ((profile.role || 'student') !== PAGE_ROLE) {
+            window.location.replace(homeFor(profile.role));
+            return never;
+        }
+
+        // If the session ends (signed out in another tab, expired), go back to the home page.
+        sb.auth.onAuthStateChange((event) => {
+            if (event === 'SIGNED_OUT') { clearCache(); window.location.replace('index.html'); }
+        });
+
+        applyProfileToUI();
+        setupProfileModal();
+        wireLogoutLinks();
+        document.documentElement.classList.remove('app-loading');
+        logActivity('page_view');
+        return { session, profile };
     }
 
     // ---------- Login / sign-up popup (public pages) ----------
@@ -336,30 +278,19 @@
         if (typeof injectLoginModals === 'function' && document.getElementById('openBtn')) injectLoginModals();
 
         const openBtn = document.getElementById('openBtn');
-        let signedInHome = null;
+        let signedInHome = null; // set when a session already exists
+
         if (!sb) showConnectionBanner();
 
-        // Existing sessions are checked independently; the account role comes from profiles.
-        async function checkPortalSession() {
-            signedInHome = null;
-            if (!openBtn || !window.STIAuthClients) return;
-            const preferred = sessionStorage.getItem('sti_last_portal');
-            const roles = preferred === 'counselor' ? ['counselor', 'student'] : ['student', 'counselor'];
-            for (const role of roles) {
-                const client = window.STIAuthClients[role];
-                const { data: { session } } = await client.auth.getSession();
-                if (!session) continue;
-                const { data } = await client.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
-                if (data?.role !== role) continue;
-                activePortalRole = role;
-                signedInHome = homeFor(role);
-                sessionStorage.setItem('sti_last_portal', role);
+        // Already signed in? The Login button becomes "My Dashboard" (counselor or student, by role).
+        if (sb && openBtn) {
+            sb.auth.getSession().then(async ({ data: { session } }) => {
+                if (!session) return;
+                const { data } = await sb.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
+                signedInHome = homeFor(data?.role);
                 openBtn.textContent = 'My Dashboard';
-                return;
-            }
-            openBtn.textContent = 'Login';
+            });
         }
-        checkPortalSession();
 
         const modal = document.getElementById('id01');
         const errorModal = document.getElementById('errorModal');
@@ -502,31 +433,14 @@
         });
 
         async function goToDashboard(userId) {
-            const { data: { session } } = await sb.auth.getSession();
-            if (!session || session.user.id !== userId) { showErrorModal('Login Expired', 'Please log in again.'); return; }
-            const { data, error } = await sb.from('profiles').select('role').eq('id', userId).maybeSingle();
-            if (error || !['student', 'counselor'].includes(data?.role)) { showErrorModal('Profile Not Found', 'Your account role could not be verified. Please contact the project administrator.'); return; }
-
-            const role = data.role;
-            const targetClient = window.STIAuthClients?.[role];
-            if (!targetClient) { showErrorModal('Connection Problem', 'Could not prepare your portal session. Please try again.'); return; }
-            localStorage.setItem('sti_' + role + '_remember', sessionStorage.getItem('sti_login_remember') || '1');
-            const { error: sessionError } = await targetClient.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
-            if (sessionError) { console.error('[Supabase] save portal session:', sessionError.message); showErrorModal('Login Could Not Be Saved', 'Please try signing in again.'); return; }
-
-            activePortalRole = role;
             clearCache();
-            // Remember which portal to prefer (after clearCache, which wipes sti_* keys).
-            sessionStorage.setItem('sti_last_portal', role);
-            // IMPORTANT: do NOT call sb.auth.signOut() here. The login client only keeps its session in
-            // memory, so it vanishes on navigation. signOut() (even scope 'local') revokes the session
-            // on the server, and the portal client is using that very same session.
-            window.location.href = homeFor(role);
+            const { data } = await sb.from('profiles').select('role').eq('id', userId).maybeSingle();
+            window.location.href = homeFor(data?.role);
         }
 
         async function handleAuthSubmit() {
             // "Remember me" decides where the login is kept (see supabase-config.js)
-            if (authMode !== 'verify') sessionStorage.setItem('sti_login_remember', document.getElementById('rememberMe')?.checked === false ? '0' : '1');
+            localStorage.setItem('sti_remember', document.getElementById('rememberMe')?.checked === false ? '0' : '1');
             const email = emailInput?.value.trim();
             const pass = passwordInput?.value;
 
@@ -656,13 +570,12 @@
     if (PAGE_ROLE) {
         // Resolves to { session, profile } for a correctly signed-in user; never resolves if we redirected away.
         window.STIAuth.ready = new Promise((resolve) => {
-            const start = () => {
-                protectPage().then(resolve).catch((err) => {
-                    console.error('[Supabase] page start:', err);
-                    showConnectionBanner();
-                    blockProtectedPage('Could not verify your sign-in. Check your connection and retry.', () => protectPage());
-                });
-            };
+            const start = () => protectPage().then(resolve).catch((err) => {
+                console.error('[Supabase] page start:', err);
+                showConnectionBanner();
+                document.documentElement.classList.remove('app-loading');
+                resolve(null);
+            });
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
             else start();
         });
