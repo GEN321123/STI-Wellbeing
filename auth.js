@@ -10,7 +10,8 @@
 //  who is not signed in.
 // ============================================================
 (function () {
-    const sb = window.sbClient;
+    let sb = window.sbClient;
+    let activePortalRole = document.documentElement.dataset.role || sessionStorage.getItem('sti_last_portal') || 'student';
     const PAGE_ROLE = document.documentElement.dataset.role || null; // 'student' | 'counselor' | null (public page)
 
     // Per-session copies of database rows. Supabase is the source of truth; these only let the
@@ -21,10 +22,11 @@
     ];
 
     function clearCache() {
-        CACHE_KEYS.forEach((k) => localStorage.removeItem(k));
-        // leftovers from the old demo login
-        localStorage.removeItem('isLoggedIn');
-        localStorage.removeItem('currentUser');
+        if (activePortalRole === 'student') {
+            CACHE_KEYS.forEach((k) => localStorage.removeItem(k));
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('currentUser');
+        }
     }
 
     function homeFor(role) {
@@ -278,19 +280,37 @@
         if (typeof injectLoginModals === 'function' && document.getElementById('openBtn')) injectLoginModals();
 
         const openBtn = document.getElementById('openBtn');
-        let signedInHome = null; // set when a session already exists
+        const portalSelect = document.getElementById('portalRole');
+        let signedInHome = null;
+        const choosePortal = (role) => {
+            activePortalRole = role === 'counselor' ? 'counselor' : 'student';
+            sb = window.selectSTIPortal?.(activePortalRole) || window.sbClient;
+            sessionStorage.setItem('sti_last_portal', activePortalRole);
+            if (window.STIAuth) window.STIAuth.sb = sb;
+        };
+        if (portalSelect) {
+            portalSelect.value = sessionStorage.getItem('sti_last_portal') === 'counselor' ? 'counselor' : 'student';
+            choosePortal(portalSelect.value);
+            portalSelect.addEventListener('change', () => { choosePortal(portalSelect.value); checkSelectedSession(); });
+        }
 
         if (!sb) showConnectionBanner();
 
         // Already signed in? The Login button becomes "My Dashboard" (counselor or student, by role).
-        if (sb && openBtn) {
-            sb.auth.getSession().then(async ({ data: { session } }) => {
-                if (!session) return;
-                const { data } = await sb.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
-                signedInHome = homeFor(data?.role);
-                openBtn.textContent = 'My Dashboard';
-            });
+        async function checkSelectedSession() {
+            signedInHome = null;
+            const client = sb;
+            const selectedRole = activePortalRole;
+            if (!client || !openBtn) return;
+            const { data: { session } } = await client.auth.getSession();
+            if (activePortalRole !== selectedRole) return;
+            if (!session) { openBtn.textContent = 'Login'; return; }
+            const { data } = await client.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
+            if (activePortalRole !== selectedRole) return;
+            if (data?.role === selectedRole) { signedInHome = homeFor(data.role); openBtn.textContent = 'My Dashboard'; }
+            else openBtn.textContent = 'Login';
         }
+        checkSelectedSession();
 
         const modal = document.getElementById('id01');
         const errorModal = document.getElementById('errorModal');
@@ -359,6 +379,10 @@
             if (codeWrap) codeWrap.style.display = verifying ? 'block' : 'none';
             if (passwordInput) passwordInput.required = !verifying;
             if (confirmInput) confirmInput.required = signingUp;
+            if (portalSelect) {
+                if (signingUp) { portalSelect.value = 'student'; choosePortal('student'); }
+                portalSelect.disabled = signingUp || verifying;
+            }
             if (codeInput) codeInput.required = verifying;
             if (emailInput) emailInput.readOnly = verifying;
             if (emailCodeLink) emailCodeLink.style.display = mode === 'login' ? 'inline' : 'none';
@@ -433,14 +457,23 @@
         });
 
         async function goToDashboard(userId) {
+            const { data, error } = await sb.from('profiles').select('role').eq('id', userId).maybeSingle();
+            if (error || !data?.role) { showErrorModal('Profile Not Found', 'Your account role could not be verified. Please contact the project administrator.'); return; }
+            if (data.role !== activePortalRole) {
+                await sb.auth.signOut({ scope: 'local' });
+                setAuthMode('login');
+                showErrorModal('Choose the Correct Portal', 'This account is registered as a ' + data.role + '. Select the ' + data.role + ' portal and log in again.');
+                return;
+            }
+            sessionStorage.setItem('sti_last_portal', data.role);
             clearCache();
-            const { data } = await sb.from('profiles').select('role').eq('id', userId).maybeSingle();
-            window.location.href = homeFor(data?.role);
+            window.location.href = homeFor(data.role);
         }
 
         async function handleAuthSubmit() {
             // "Remember me" decides where the login is kept (see supabase-config.js)
-            localStorage.setItem('sti_remember', document.getElementById('rememberMe')?.checked === false ? '0' : '1');
+            if (authMode !== 'verify') choosePortal(portalSelect?.value || activePortalRole);
+            localStorage.setItem('sti_' + activePortalRole + '_remember', document.getElementById('rememberMe')?.checked === false ? '0' : '1');
             const email = emailInput?.value.trim();
             const pass = passwordInput?.value;
 

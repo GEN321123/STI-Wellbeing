@@ -12,6 +12,11 @@ function injectLoginModals() {
         </div>
 
         <div class="container">
+          <label for="portalRole"><b>Sign in to</b></label>
+          <select id="portalRole" name="portalRole" style="width:100%;padding:12px;margin:6px 0 16px;border:1px solid #ccc;font:inherit;">
+            <option value="student">Student Portal</option>
+            <option value="counselor">Guidance Counselor Portal</option>
+          </select>
           <label for="studEmail"><b>School Email</b></label>
           <input type="email" placeholder="Enter your school email" id="studEmail" name="studEmail" required>
           <small id="emailHint" style="display:none; color:#64748b; margin:-8px 0 14px; font-size:0.8rem;"></small>
